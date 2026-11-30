@@ -1,0 +1,73 @@
+:root {
+    color: #193b32;
+    background: #f1f6ef;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+.home {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: radial-gradient(ellipse at top left, #dceee2, transparent 65%);
+}
+
+.home-card {
+    width: min(100%, 42rem);
+    padding: clamp(1.75rem, 7vw, 4.5rem);
+    background: #fff;
+    border: 1px solid #dce8df;
+    border-radius: 1.75rem;
+    box-shadow: 0 1.25rem 3rem #193b3210;
+}
+
+.brand-icon {
+    display: block;
+    border-radius: 1rem;
+}
+
+.institution {
+    margin: 1.5rem 0 0.5rem;
+    color: #426057;
+    font-size: 0.875rem;
+    font-weight: 650;
+}
+
+.home-card h1 {
+    margin: 0;
+    font-size: clamp(2.75rem, 9vw, 5.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.055em;
+}
+
+.home-card h1 span {
+    color: #216753;
+}
+
+.introduction {
+    max-width: 30ch;
+    margin: 1rem 0 0;
+    color: #426057;
+    font-size: clamp(1rem, 3vw, 1.25rem);
+}
+
+.status {
+    display: inline-block;
+    margin: 1.75rem 0 0;
+    padding: 0.35rem 0.75rem;
+    color: #215543;
+    background: #e7f2ea;
+    border-radius: 2rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+}

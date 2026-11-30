@@ -1,0 +1,12 @@
+/.env
+/.env.*
+!/.env.example
+/auth.json
+/vendor/
+/node_modules/
+/public/storage
+/database/*.sqlite*
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
