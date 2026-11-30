@@ -1,6 +1,6 @@
 # DoaFácil
 
-O DoaFácil é um MVP acadêmico da UNOESC para divulgação de campanhas sociais e gerenciamento de doações. A primeira etapa prepara o ambiente local, a página inicial em Blade e a base PWA.
+O DoaFácil é um MVP acadêmico da UNOESC para divulgação de campanhas sociais e gerenciamento de doações. O projeto inclui o ambiente local, uma página inicial em Blade, a base PWA e a modelagem relacional de usuários, instituições, campanhas e doações.
 
 ## Requisitos
 
@@ -29,6 +29,18 @@ docker compose exec --user www-data app php artisan migrate
 Abra [http://localhost:8080](http://localhost:8080). A rota [`/up`](http://localhost:8080/up) verifica se o Laravel responde. Para conferir a conexão com o MySQL e o estado das migrações, rode `docker compose exec --user www-data app php artisan migrate:status`.
 
 Se a porta 8080 estiver ocupada, ajuste `APP_PORT` e `APP_URL` no `.env` antes de subir os serviços. Os valores do `.env.example` são destinados ao desenvolvimento local.
+
+## Dados de demonstração
+
+Em um ambiente já configurado, atualize o autoload do Composer e aplique as migrações antes de popular o banco.
+
+```sh
+docker compose exec --user www-data app composer dump-autoload
+docker compose exec --user www-data app php artisan migrate
+docker compose exec --user www-data app php artisan db:seed
+```
+
+Com `APP_ENV=local`, o seeder cria uma instituição, uma campanha e exemplos de doações pendente, recebida e cancelada. As contas são `admin@doafacil.test`, `institution@doafacil.test` e `donor@doafacil.test`, todas com a senha local `DoaFacilDemo!2026`. Uma nova execução preserva os registros de demonstração já existentes.
 
 ## Uso no dia a dia
 
