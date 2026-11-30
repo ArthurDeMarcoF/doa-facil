@@ -27,6 +27,11 @@ class Institution extends Model
         return ['active' => 'boolean'];
     }
 
+    public function canPublishCampaigns(): bool
+    {
+        return $this->active;
+    }
+
     public function representatives(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withTimestamps();

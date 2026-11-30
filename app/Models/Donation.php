@@ -30,6 +30,13 @@ class Donation extends Model
         ];
     }
 
+    public function formattedQuantity(): string
+    {
+        $formatted = number_format((float) $this->quantity, 3, ',', '.');
+
+        return rtrim(rtrim($formatted, '0'), ',');
+    }
+
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);

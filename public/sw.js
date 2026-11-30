@@ -1,5 +1,5 @@
 const cachePrefix = 'doafacil-home-';
-const cacheName = `${cachePrefix}v1`;
+const cacheName = `${cachePrefix}v2`;
 const assets = [
     '/css/app.css',
     '/js/app.js',
@@ -9,9 +9,11 @@ const assets = [
 ];
 
 self.addEventListener('install', (event) => {
-    const home = new Request('/', { credentials: 'omit', cache: 'reload' });
+    const offline = new Request('/offline', { credentials: 'omit', cache: 'reload' });
 
-    event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll([home, ...assets])));
+    event.waitUntil(caches.open(cacheName)
+        .then((cache) => cache.addAll([offline, ...assets]))
+        .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -37,6 +39,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(request).catch(async () => {
         const cache = await caches.open(cacheName);
 
-        return (await cache.match(url.pathname)) ?? Response.error();
+        return (await cache.match(isHome ? '/offline' : url.pathname)) ?? Response.error();
     }));
 });

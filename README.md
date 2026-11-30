@@ -42,9 +42,14 @@ docker compose exec --user www-data app php artisan db:seed
 
 Com `APP_ENV=local`, o seeder cria uma instituição, uma campanha e exemplos de doações pendente, recebida e cancelada. As contas são `admin@doafacil.test`, `institution@doafacil.test` e `donor@doafacil.test`, todas com a senha local `DoaFacilDemo!2026`. Uma nova execução preserva os registros de demonstração já existentes.
 
+## Autenticação e campanhas públicas
+
+- Use `/login` para entrar com uma conta existente e `/cadastro` para criar uma conta de doador. O login encaminha ao painel do perfil, onde está a opção **Sair**.
+- Na página inicial e em `/campanhas`, visitantes podem pesquisar campanhas abertas e vigentes por título ou necessidade e filtrar por instituição ou cidade. Ao selecionar **Registrar doação**, o visitante entra na conta e retorna à campanha.
+
 ## Uso no dia a dia
 
 - Rode `docker compose up -d` para retomar o ambiente e `docker compose down` para pará-lo.
 - O Docker mantém os dados do MySQL, o armazenamento do Laravel, o cache de inicialização e as dependências do Composer em volumes nomeados. Parar os serviços com `docker compose down` preserva esses dados.
 - O MySQL aplica as credenciais do `.env` na primeira inicialização de um volume vazio. Alterações posteriores de senha precisam ser aplicadas também no banco.
-- Após o primeiro acesso online, a página inicial pode ser aberta offline quando o navegador concluir a instalação do service worker. Navegadores compatíveis também podem instalar o DoaFácil a partir de `localhost` ou de uma origem HTTPS.
+- Após a instalação do service worker, a página inicial pode ser aberta offline e exibe um aviso para restabelecer a conexão e consultar as campanhas disponíveis. Navegadores compatíveis também podem instalar o DoaFácil a partir de `localhost` ou de uma origem HTTPS.

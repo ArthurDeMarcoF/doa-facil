@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CampaignStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -29,6 +30,22 @@ class Campaign extends Model
             'end_date' => 'immutable_date',
             'status' => CampaignStatus::class,
         ];
+    }
+
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        $today = today()->toImmutable();
+        $tomorrow = $today->addDay()->toDateString();
+
+        return $query->where('status', CampaignStatus::Open->value)
+            ->where('start_date', '<', $tomorrow)
+            ->where(fn (Builder $dates) => $dates->whereNull('end_date')->orWhere('end_date', '>=', $today->toDateString()))
+            ->whereHas('institution', fn (Builder $institution) => $institution->where('active', true));
+    }
+
+    public function isPubliclyVisible(): bool
+    {
+        return static::query()->publiclyVisible()->whereKey($this->getKey())->exists();
     }
 
     public function institution(): BelongsTo

@@ -27,6 +27,17 @@ class User extends Authenticatable
         ];
     }
 
+    public function hasRole(UserRole $role): bool
+    {
+        return $this->active && $this->role === $role;
+    }
+
+    public function representsInstitution(int $institutionId): bool
+    {
+        return $this->hasRole(UserRole::Institution)
+            && $this->institutions()->whereKey($institutionId)->exists();
+    }
+
     public function institutions(): BelongsToMany
     {
         return $this->belongsToMany(Institution::class)->withTimestamps();
