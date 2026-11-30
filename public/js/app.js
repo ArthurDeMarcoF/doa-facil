@@ -4,6 +4,30 @@ if ('serviceWorker' in navigator) {
     });
 }
 
+const installButton = document.querySelector('[data-install-app]');
+
+if (installButton) {
+    let installPrompt;
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        installButton.hidden = false;
+    });
+
+    installButton.addEventListener('click', () => {
+        const prompt = installPrompt;
+        installPrompt = null;
+        installButton.hidden = true;
+        prompt?.prompt();
+    });
+
+    window.addEventListener('appinstalled', () => {
+        installPrompt = null;
+        installButton.hidden = true;
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const setupToggle = (buttonSelector, targetId) => {
         const button = document.querySelector(buttonSelector);

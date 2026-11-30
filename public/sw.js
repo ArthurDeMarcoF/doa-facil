@@ -1,5 +1,6 @@
 const cachePrefix = 'doafacil-home-';
-const cacheName = `${cachePrefix}v2`;
+const cacheName = `${cachePrefix}v3`;
+const offlinePage = '/offline';
 const assets = [
     '/css/app.css',
     '/js/app.js',
@@ -9,10 +10,11 @@ const assets = [
 ];
 
 self.addEventListener('install', (event) => {
-    const offline = new Request('/offline', { credentials: 'omit', cache: 'reload' });
+    const precache = [offlinePage, ...assets]
+        .map((path) => new Request(path, { credentials: 'omit', cache: 'reload' }));
 
     event.waitUntil(caches.open(cacheName)
-        .then((cache) => cache.addAll([offline, ...assets]))
+        .then((cache) => cache.addAll(precache))
         .then(() => self.skipWaiting()));
 });
 
@@ -29,16 +31,16 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
     const { request } = event;
     const url = new URL(request.url);
-    const isHome = request.mode === 'navigate' && url.pathname === '/';
+    const isPage = request.mode === 'navigate';
 
     if (request.method !== 'GET' || url.origin !== self.location.origin
-        || (!isHome && !assets.includes(url.pathname))) {
+        || (!isPage && !assets.includes(url.pathname))) {
         return;
     }
 
     event.respondWith(fetch(request).catch(async () => {
         const cache = await caches.open(cacheName);
 
-        return (await cache.match(isHome ? '/offline' : url.pathname)) ?? Response.error();
+        return (await cache.match(isPage ? offlinePage : url.pathname)) ?? Response.error();
     }));
 });

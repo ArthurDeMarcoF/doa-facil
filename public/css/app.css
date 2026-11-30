@@ -173,6 +173,10 @@ p {
     gap: 0.5rem;
 }
 
+.site-nav-actions [hidden] {
+    display: none;
+}
+
 .public-main {
     flex: 1;
     padding-block: 2rem 3rem;

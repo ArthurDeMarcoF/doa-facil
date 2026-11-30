@@ -1,0 +1,83 @@
+# Auditoria final do DoaFácil
+
+**Data** 29/11/2026  
+**Ambiente** Docker Compose local, com PHP 8.4.28, Laravel 13.44.1, MySQL 8.4.13 e Nginx 1.30. As verificações HTTP foram feitas em `http://localhost:8080`. Os dados fictícios criados para o teste foram removidos ao término.
+
+## Situação dos requisitos
+
+| Requisito | Situação | Evidência |
+| --- | --- | --- |
+| RF001 — Cadastro de usuários | Implementado | Cadastro público cria doador com senha em hash. A tentativa de enviar o perfil de administrador foi rejeitada. |
+| RF002 — Autenticação | Implementado | Login dos três perfis, sessão autenticada, proteção CSRF e limite de tentativas verificados. O código de logout invalida a sessão e renova o token. |
+| RF003 — Cadastro de instituições | Implementado | O administrador cadastrou uma instituição e vinculou um representante. O representante recebeu HTTP 403 ao acessar a edição de outra instituição. |
+| RF004 — Criação de campanhas | Implementado | O representante publicou uma campanha vinculada com imagem. Datas invertidas, arquivos inválidos e instituição sem vínculo foram rejeitados. |
+| RF005 — Consulta de campanhas | Implementado | A consulta pública encontrou a campanha por pesquisa e filtro de instituição. A listagem usa filtros de cidade, paginação e o escopo de vigência. |
+| RF006 — Detalhamento de campanhas | Implementado | O visitante acessou os dados públicos, a imagem e o contato institucional. O documento cadastral permaneceu fora da resposta. O detalhe retornou HTTP 404 após o encerramento. |
+| RF007 — Registro de doações | Implementado | O doador registrou uma contribuição física com quantidade decimal e situação pendente. Valores inválidos, campos de recebimento enviados pelo cliente e campanha encerrada foram rejeitados. |
+| RF008 — Confirmação de recebimento | Implementado | O representante vinculado confirmou o recebimento. O banco registrou a situação, a data e o usuário responsável. |
+| RF009 — Acompanhamento | Implementado | O doador consultou o status Recebida na listagem filtrada e abriu o detalhe do próprio registro. |
+| RF010 — Controle de acesso | Implementado | O acesso de visitante ao painel encaminhou ao login. O painel administrativo e os registros fora da titularidade ou do vínculo retornaram HTTP 403 aos perfis indevidos. |
+| RNF001 — Responsividade | Implementado | A grade do portal foi verificada no Chrome entre 375 e 1440 px. O menu móvel e a página autenticada de doações foram verificados em 375 px. |
+| RNF002 — Usabilidade | Implementado nos fluxos avaliados | O fluxo entre campanha, cadastro, comprovante e acompanhamento funcionou. Os formulários retornaram mensagens de validação aos campos incorretos. |
+| RNF003 — Segurança | Implementado nos controles avaliados | Hash de senha, CSRF, limitação de login, autorização por registro, restrições de upload e ausência de páginas autenticadas no Cache Storage foram verificados. |
+| RNF004 — Proteção da comunicação | Parcialmente implementado | O aplicativo reconhece HTTPS de proxies autorizados e emite cookies seguros nessa configuração. A terminação TLS com domínio e certificado válidos fica pendente de implantação. |
+| RNF005 — Persistência | Implementado | A doação recebida, a imagem da campanha e a sessão permaneceram disponíveis após reiniciar os serviços. As restrições do MySQL protegeram vínculos e registros históricos. |
+| RNF006 — Compatibilidade | Parcialmente implementado | O portal e a elegibilidade para instalação passaram no Chrome e no Edge para Windows. A instalação pelo sistema operacional e a cobertura em outros navegadores e dispositivos ainda precisam de verificação. |
+| RNF007 — Manutenibilidade | Implementado nos aspectos avaliados | Rotas, policies, validação, migrations e componentes Blade têm responsabilidades definidas. O portal e os painéis paginam listas e carregam relações antecipadamente. |
+
+## Testes executados
+
+| Cenário prioritário | Resultado observado |
+| --- | --- |
+| 1. Administrador cadastra instituição | A gravação redirecionou para a edição, que respondeu HTTP 200. |
+| 2. Administrador vincula representante | O representante apareceu na edição da instituição. A chave composta rejeitou um vínculo duplicado no banco. |
+| 3. Representante publica campanha | O cadastro com PNG foi aceito. A tentativa em instituição sem vínculo retornou HTTP 403. |
+| 4. Visitante consulta campanha | A pesquisa encontrou a campanha e os detalhes e a imagem responderam HTTP 200. |
+| 5. Doador cria conta | O cadastro público criou um doador e retornou à campanha escolhida na sessão. |
+| 6. Doador registra contribuição | A entrada `1,250 kg` resultou em `1.250 kg` no banco, com situação pendente. O comprovante foi exibido com `Cache-Control: no-store`. |
+| 7. Representante confirma recebimento | A confirmação foi salva com data e identificação do representante. |
+| 8. Doador visualiza a atualização | A contribuição apareceu no filtro Recebidas, e o detalhe próprio respondeu HTTP 200. |
+| 9. Usuário tenta acesso sem autorização | Outro doador recebeu HTTP 403 no detalhe e na gestão de campanhas. O representante recebeu HTTP 403 na edição da instituição sem vínculo. |
+| 10. Doador tenta contribuir em campanha encerrada | O envio e o detalhe público retornaram HTTP 404. O recebimento já registrado foi preservado. |
+
+Outras verificações concluídas
+
+- **Validação HTTP** · Login sem CSRF retornou 419. A sexta tentativa inválida no mesmo e-mail e IP retornou 429. O backend rejeitou data final anterior à inicial, arquivo inválido com extensão PHP, imagem acima de 2 MB ou de 4096 px por lado, quantidade zero, unidade fora da lista e preenchimento indevido de `received_by`.
+- **Banco e ambiente** · `docker compose config --quiet` e `nginx -t` passaram. As sete migrations aparecem como executadas. O MySQL rejeitou, em transação revertida, vínculo duplicado e exclusão de campanha e doador referenciados por doação. Após o reinício, o MySQL conservou a doação e o volume do Laravel conservou a imagem e a sessão.
+- **PWA e navegador** · Chrome 158.0.8127.37 nas larguras 1440, 1024, 700 e 375 px apresentou quatro, três, duas e uma coluna, respectivamente. Edge 158.0.4370.45 apresentou quatro colunas em 1440 px e uma em 390 px. Ambos renderizaram o menu móvel, leram o manifesto e os ícones nas dimensões 192×192 e 512×512 e reportaram uma lista vazia de erros de elegibilidade à instalação.
+- **Offline e cache** · Com login ativo no Chrome e o Nginx parado, o histórico autenticado e o detalhe de campanha exibiram o aviso offline. O Cache Storage continha apenas `/offline`, o manifesto, os dois ícones, o CSS e o JavaScript. A rota `/offline` respondeu sem cookie de sessão. O Nginx foi reativado ao término.
+- **Preparação HTTPS** · Requisições simuladas no kernel do Laravel confirmaram o reconhecimento do esquema e IP encaminhados pelo proxy cadastrado, a rejeição desses cabeçalhos de um endereço fora da lista e o descarte do host encaminhado. O cookie de sessão apresentou `Secure`, `HttpOnly` e `SameSite=Lax` com a configuração de produção testada.
+- **Dependências** · `composer audit --locked --no-interaction` retornou sem avisos de vulnerabilidade para as dependências do lockfile no momento da auditoria.
+
+## Problemas e correções
+
+| Problema encontrado | Correção realizada |
+| --- | --- |
+| O aviso offline atendia apenas à página inicial e reutilizava um layout ligado à sessão. | O service worker usa uma página offline sem sessão para qualquer navegação GET na mesma origem. O precache solicita somente os recursos previstos, com credenciais omitidas. |
+| O detalhe público de campanha podia conter o comprovante pessoal do doador com um cabeçalho HTTP que permitia armazenamento privado. | Páginas públicas dinâmicas receberam `Cache-Control: private, no-store`, inclusive quando exibem o comprovante após uma contribuição. |
+| O formulário oferecia unidades fixas, mas o backend aceitava texto livre. | O backend agora valida a mesma lista de unidades apresentada no formulário. |
+| A verificação de disponibilidade da doação se repetia antes da gravação e deixava a inativação da instituição concorrente ao registro. | A policy rejeita campanha indisponível. A gravação revalida a elegibilidade em transação, bloqueando a campanha e protegendo a linha da instituição com um bloqueio compartilhado até o commit. |
+| A confirmação e o cancelamento repetiam regras de autorização. O detalhe carregava dados pessoais antes da policy. | O fluxo reaproveita as policies, autoriza o detalhe antes de carregar os dados pessoais e elimina a consulta de elegibilidade repetida na view e a carga de recebedor que a listagem do doador dispensava. |
+| A alteração de situação do usuário podia interpretar um valor inválido como desativação. Imagens pequenas em bytes ainda podiam declarar dimensões muito grandes. | A situação passa por validação booleana. O upload combina limite de bytes, extensão, tipo de imagem e dimensões, com armazenamento fora da raiz pública. |
+| O ambiente local não explicitava o tratamento de cookies seguros e proxies para TLS terminado externamente. | O cookie de sessão assume `Secure` quando `APP_URL` é HTTPS, salvo ajuste explícito. O Laravel aceita cabeçalhos encaminhados apenas dos IPs cadastrados em `APP_TRUSTED_PROXIES`. |
+
+## Pendências e limitações do MVP
+
+- **Parcialmente implementado** · A comunicação HTTPS e a compatibilidade fora das combinações verificadas permanecem pendentes. Instalar o app pelo menu do navegador, abrir em modo independente e repetir os testes em iOS, Android e outros navegadores são validações manuais.
+- **Não implementado por escopo** · Registro e sincronização offline de doações, pagamentos e PIX. A indisponibilidade de conexão exibe um aviso. O MVP registra a intenção de contribuição física e a confirmação de entrega pela instituição.
+- A proteção do último administrador ativo é verificada antes da atualização. Alterações concorrentes entre administradores ainda precisam de serialização e teste específico.
+- O ensaio usou dados fictícios e um ambiente local. Testes de carga, recuperação de backup, acessibilidade com tecnologias assistivas e operação com certificado real ficam pendentes.
+
+## Roteiro de testes manuais
+
+1. Prepare o ambiente local, aplique as migrations e carregue o seeder de demonstração. Use as contas descritas no guia local. [README](../README.md)
+2. Entre como administrador. Crie uma instituição em **Instituições** e vincule a conta de representante. Entre como representante, publique uma campanha da instituição com data atual e PNG válido e consulte a campanha em uma janela anônima.
+3. Na janela anônima, selecione **Registrar doação** e crie uma conta de doador. Ao retornar à campanha, registre uma contribuição. Confirme a situação Pendente antes de registrar o recebimento no painel do representante. Em **Minhas doações**, confira a situação Recebida e o detalhe.
+4. Em outra conta de doador, abra o endereço do detalhe da contribuição. Confira a recusa. Encerre a campanha no painel do representante e confirme que desapareceu da consulta pública.
+5. Em um navegador compatível, abra o portal em `localhost` ou HTTPS e escolha **Instalar DoaFácil** quando o botão estiver disponível ou use a opção de instalação do navegador. Reabra o app, consulte a campanha e o histórico, desative a rede e tente navegar. Confira o aviso offline e inspecione a lista de recursos no Cache Storage. [Instalação de apps web no Chrome](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app)
+
+### Implantação eventual em HTTPS
+
+Use um domínio com certificado válido e termine TLS no proxy reverso ou no servidor web. Faça o redirecionamento de HTTP para HTTPS nesse ponto. Mantenha PHP-FPM e MySQL sem portas públicas e restrinja o acesso ao backend ao proxy. Use credenciais próprias, uma chave da aplicação gerada no ambiente e um banco de produção que não contenha as contas de demonstração.
+
+Configure `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://<domínio>` e `SESSION_SECURE_COOKIE=true`. Em caso de terminação TLS no proxy, informe em `APP_TRUSTED_PROXIES` somente os IPs do proxy vistos pela aplicação, separados por vírgula. Configure o proxy para preservar o host público e sobrescrever os cabeçalhos `X-Forwarded-For`, `X-Forwarded-Proto` e `X-Forwarded-Port`. Verifique redirecionamento, ausência de conteúdo misto, cookie seguro, funcionamento do service worker e login no domínio final. [Proxies confiáveis no Laravel](https://laravel.com/framework/docs/requests#configuring-trusted-proxies)

@@ -181,8 +181,12 @@ class UserController extends Controller
     {
         Gate::authorize('manage-users');
 
-        $targetActive = $request->has('active')
-            ? $request->boolean('active')
+        $data = $request->validate(['active' => ['sometimes', 'required', 'boolean']], [
+            'active.boolean' => 'Informe uma situação válida para o usuário.',
+        ]);
+
+        $targetActive = array_key_exists('active', $data)
+            ? (bool) $data['active']
             : ! $user->active;
 
         $this->ensureSafePermissionChange($request->user(), $user, $user->role, $targetActive);

@@ -2,6 +2,7 @@
     "id": "/",
     "name": "DoaFácil",
     "short_name": "DoaFácil",
+    "description": "Consulte campanhas solidárias e acompanhe suas doações.",
     "lang": "pt-BR",
     "start_url": "/",
     "scope": "/",

@@ -46,6 +46,7 @@
                     </a>
 
                     <div class="site-nav-actions">
+                        <x-button variant="outline" size="sm" data-install-app hidden>Instalar DoaFácil</x-button>
                         @auth
                             <x-button :href="route('dashboard')" variant="outline" size="sm">
                                 Meu painel

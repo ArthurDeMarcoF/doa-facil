@@ -8,6 +8,7 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\Institution;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class DonationPolicy
 {
@@ -40,15 +41,24 @@ class DonationPolicy
         };
     }
 
-    public function create(User $user, ?Campaign $campaign = null): bool
+    public function create(User $user, ?Campaign $campaign = null): Response
     {
-        return $user->hasRole(UserRole::Donor) && $campaign?->isPubliclyVisible() === true;
+        if (! $campaign?->isPubliclyVisible()) {
+            return Response::denyAsNotFound();
+        }
+
+        return $user->hasRole(UserRole::Donor) ? Response::allow() : Response::deny();
+    }
+
+    public function manageReceipt(User $user, Donation $donation): bool
+    {
+        return $this->viewAny($user) || $user->representsInstitution($donation->campaign->institution_id);
     }
 
     public function confirmReceipt(User $user, Donation $donation): bool
     {
         return $donation->status === DonationStatus::Pending
-            && ($this->viewAny($user) || $user->representsInstitution($donation->campaign->institution_id));
+            && $this->manageReceipt($user, $donation);
     }
 
     public function cancel(User $user, Donation $donation): bool

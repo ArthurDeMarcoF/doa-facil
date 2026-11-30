@@ -4,11 +4,6 @@
     'showPageHeader' => true,
 ])
 
-@php
-    $units = $units ?? \App\Http\Controllers\DonationController::UNITS;
-    $canCreateDonation = auth()->check() && auth()->user()->can('create', [\App\Models\Donation::class, $campaign]);
-@endphp
-
 @section('header-actions')
     <x-button :href="route('campaigns.index')" variant="outline" size="sm">Voltar às campanhas</x-button>
     @if (auth()->check() && auth()->user()->can('viewOwn', \App\Models\Donation::class))
@@ -204,7 +199,7 @@
                     <dd><x-campaign-period :campaign="$campaign" /></dd>
                 </dl>
 
-                @if ($canDonate)
+                @if ($canCreateDonation || auth()->guest())
                     <x-button :href="$canCreateDonation ? '#registrar-doacao' : route('campaigns.donate', $campaign)">
                         Registrar doação
                     </x-button>

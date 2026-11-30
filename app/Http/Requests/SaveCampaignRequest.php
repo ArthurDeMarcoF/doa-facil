@@ -20,6 +20,7 @@ class SaveCampaignRequest extends FormRequest
             'image' => [
                 'bail', 'nullable', 'file', 'max:2048', 'image',
                 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp',
+                'dimensions:max_width=4096,max_height=4096',
             ],
             'start_date' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01'],
             'end_date' => ['bail', 'nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
@@ -43,6 +44,7 @@ class SaveCampaignRequest extends FormRequest
             'image.image' => 'Envie uma imagem JPG, PNG ou WebP.',
             'image.mimes' => 'Envie uma imagem JPG, PNG ou WebP.',
             'image.extensions' => 'Use um arquivo com extensão JPG, JPEG, PNG ou WebP.',
+            'image.dimensions' => 'Use uma imagem com no máximo 4096 pixels de largura e altura.',
             'start_date.after_or_equal' => 'Informe uma data inicial a partir de 01/01/1000.',
             'end_date.after_or_equal' => 'A data final deve ser igual ou posterior à data inicial.',
             'status.enum' => 'Selecione uma situação válida.',

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\Institution;
@@ -84,7 +85,7 @@ class PublicCampaignController extends Controller
 
         return view('campaigns.show', [
             'campaign' => $campaign->load('institution:id,name,city,state,email,phone,address'),
-            'canDonate' => auth()->guest() || Gate::allows('create', [Donation::class, $campaign]),
+            'canCreateDonation' => auth()->user()?->hasRole(UserRole::Donor) ?? false,
             'units' => DonationController::UNITS,
             'registeredDonation' => $registeredDonation,
         ]);

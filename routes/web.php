@@ -12,19 +12,21 @@ use App\Models\Donation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [PublicCampaignController::class, 'index'])->name('home');
-Route::view('/offline', 'home', ['offline' => true])->name('home.offline');
+Route::view('/offline', 'offline')->withoutMiddleware('web')->name('home.offline');
 
-Route::get('/campanhas', [PublicCampaignController::class, 'index'])->name('campaigns.index');
-Route::get('/campanhas/{campaign}', [PublicCampaignController::class, 'show'])
-    ->whereNumber('campaign')
-    ->name('campaigns.show');
-Route::get('/campanhas/{campaign}/imagem', [PublicCampaignController::class, 'image'])
-    ->whereNumber('campaign')
-    ->name('campaigns.image');
-Route::get('/campanhas/{campaign}/doar', [PublicCampaignController::class, 'donate'])
-    ->whereNumber('campaign')
-    ->name('campaigns.donate');
+Route::middleware('cache.headers:private;no_store')->group(function (): void {
+    Route::get('/', [PublicCampaignController::class, 'index'])->name('home');
+    Route::get('/campanhas', [PublicCampaignController::class, 'index'])->name('campaigns.index');
+    Route::get('/campanhas/{campaign}', [PublicCampaignController::class, 'show'])
+        ->whereNumber('campaign')
+        ->name('campaigns.show');
+    Route::get('/campanhas/{campaign}/imagem', [PublicCampaignController::class, 'image'])
+        ->whereNumber('campaign')
+        ->name('campaigns.image');
+    Route::get('/campanhas/{campaign}/doar', [PublicCampaignController::class, 'donate'])
+        ->whereNumber('campaign')
+        ->name('campaigns.donate');
+});
 
 Route::middleware(['guest', 'cache.headers:no_store'])->group(function (): void {
     Route::view('/login', 'auth.login')->name('login');

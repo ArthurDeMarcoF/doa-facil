@@ -10,17 +10,10 @@
 @endsection
 
 @section('content')
-    @if ($offline ?? false)
-        <x-empty-state
-            title="Você está offline"
-            description="Conecte-se à internet para consultar as campanhas disponíveis."
-        />
-    @else
-        <section id="campanhas" aria-labelledby="campaigns-title">
-            <div class="section-header">
-                <h2 class="section-title" id="campaigns-title">Campanhas abertas</h2>
-            </div>
-            @include('campaigns._listing')
-        </section>
-    @endif
+    <section id="campanhas" aria-labelledby="campaigns-title">
+        <div class="section-header">
+            <h2 class="section-title" id="campaigns-title">Campanhas abertas</h2>
+        </div>
+        @include('campaigns._listing')
+    </section>
 @endsection

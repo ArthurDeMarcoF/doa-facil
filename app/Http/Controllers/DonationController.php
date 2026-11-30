@@ -33,10 +33,6 @@ class DonationController extends Controller
 
     public function store(Request $request, Campaign $campaign): RedirectResponse
     {
-        if (! $campaign->isPubliclyVisible()) {
-            abort(404);
-        }
-
         Gate::authorize('create', [Donation::class, $campaign]);
 
         $rawQuantity = $request->input('quantity');
@@ -49,7 +45,7 @@ class DonationController extends Controller
         $validated = $request->validate([
             'description' => ['required', 'string', 'max:1000'],
             'quantity' => ['required', 'numeric', 'gt:0', 'max:9999999.999', 'decimal:0,3'],
-            'unit' => ['required', 'string', 'max:32'],
+            'unit' => ['required', 'string', Rule::in(array_keys(self::UNITS))],
             'user_id' => ['missing'],
             'status' => ['missing'],
             'received_at' => ['missing'],
@@ -63,7 +59,7 @@ class DonationController extends Controller
             'quantity.max' => 'A quantidade informada excede o limite permitido.',
             'quantity.decimal' => 'A quantidade pode ter no máximo 3 casas decimais.',
             'unit.required' => 'Informe a unidade de medida.',
-            'unit.max' => 'A unidade de medida deve ter no máximo 32 caracteres.',
+            'unit.in' => 'Selecione uma unidade de medida disponível.',
             'user_id.missing' => 'O doador é identificado automaticamente pela sessão autenticada.',
             'status.missing' => 'A situação inicial da doação é definida pelo sistema.',
             'received_at.missing' => 'A data de recebimento não pode ser informada no registro.',
@@ -75,6 +71,7 @@ class DonationController extends Controller
                 ->whereKey($campaign->id)
                 ->lockForUpdate()
                 ->firstOrFail();
+            $lockedCampaign->institution()->sharedLock()->firstOrFail();
 
             if (! $lockedCampaign->isPubliclyVisible()) {
                 throw ValidationException::withMessages([
@@ -120,7 +117,6 @@ class DonationController extends Controller
             ->with([
                 'campaign:id,institution_id,title,status,start_date,end_date',
                 'campaign.institution:id,name,city,state,phone,email,address',
-                'receiver:id,name',
             ])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -205,13 +201,13 @@ class DonationController extends Controller
 
     public function show(Donation $donation): View
     {
-        $donation->load([
-            'donor:id,name,email',
-            'campaign.institution',
-            'receiver:id,name,email',
-        ]);
-
         Gate::authorize('view', $donation);
+
+        $donation->loadMissing([
+            'donor:id,name,email',
+            'campaign.institution:id,name,city,state,address,phone,email',
+            'receiver:id,name',
+        ]);
 
         return view('donations.show', [
             'donation' => $donation,
@@ -220,18 +216,11 @@ class DonationController extends Controller
 
     public function confirm(Request $request, Donation $donation): RedirectResponse
     {
-        $donation->loadMissing('campaign');
         $user = $request->user();
-
-        $authorizedForInstitution = $user !== null && (
-            $user->hasRole(UserRole::Admin)
-            || $user->representsInstitution($donation->campaign->institution_id)
-        );
-
-        abort_unless($authorizedForInstitution, 403);
 
         DB::transaction(function () use ($user, $donation): void {
             $locked = Donation::query()->lockForUpdate()->findOrFail($donation->id);
+            Gate::authorize('manageReceipt', $locked);
 
             if ($locked->status === DonationStatus::Received) {
                 throw ValidationException::withMessages([
@@ -254,14 +243,10 @@ class DonationController extends Controller
         return back()->with('success', 'Recebimento da doação confirmado com sucesso.');
     }
 
-    public function cancel(Request $request, Donation $donation): RedirectResponse
+    public function cancel(Donation $donation): RedirectResponse
     {
-        $user = $request->user();
-        $isOwnerDonor = $user !== null
-            && $user->hasRole(UserRole::Donor)
-            && $user->id === $donation->user_id;
-
-        abort_unless($isOwnerDonor, 403);
+        Gate::authorize('viewOwn', Donation::class);
+        Gate::authorize('view', $donation);
 
         DB::transaction(function () use ($donation): void {
             $locked = Donation::query()->lockForUpdate()->findOrFail($donation->id);
