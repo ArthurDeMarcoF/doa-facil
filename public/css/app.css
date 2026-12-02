@@ -135,10 +135,6 @@ p {
     padding-block: 0.75rem;
 }
 
-.nav-toggle {
-    display: none;
-}
-
 .site-nav {
     display: flex;
     align-items: center;
@@ -171,10 +167,6 @@ p {
     align-items: center;
     flex-wrap: wrap;
     gap: 0.5rem;
-}
-
-.site-nav-actions [hidden] {
-    display: none;
 }
 
 .public-main {
@@ -1169,21 +1161,12 @@ textarea.form-control {
         flex-wrap: wrap;
     }
 
-    .nav-toggle {
-        display: inline-flex;
-    }
-
     .site-nav {
-        display: none;
         width: 100%;
         flex-direction: column;
         align-items: stretch;
         padding-top: 0.75rem;
         border-top: 1px solid var(--color-border);
-    }
-
-    .site-nav.is-open {
-        display: flex;
     }
 
     .site-nav-actions {

@@ -21,16 +21,6 @@
                     <span class="brand-name">Doa<span>Fácil</span></span>
                 </a>
 
-                <button
-                    type="button"
-                    class="btn btn-outline btn-sm nav-toggle"
-                    data-nav-toggle
-                    aria-controls="public-nav"
-                    aria-expanded="false"
-                >
-                    Menu
-                </button>
-
                 <nav id="public-nav" class="site-nav" aria-label="Navegação principal">
                     <a
                         href="{{ route('home') }}"
@@ -38,15 +28,8 @@
                     >
                         Início
                     </a>
-                    <a
-                        href="{{ route('campaigns.index') }}"
-                        class="site-nav-link {{ request()->routeIs('campaigns.*') ? 'is-active' : '' }}"
-                    >
-                        Campanhas públicas
-                    </a>
 
                     <div class="site-nav-actions">
-                        <x-button variant="outline" size="sm" data-install-app hidden>Instalar DoaFácil</x-button>
                         @auth
                             <x-button :href="route('dashboard')" variant="outline" size="sm">
                                 Meu painel
