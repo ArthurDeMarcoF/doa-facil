@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DonationController;
+use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InstitutionController;
 use App\Http\Controllers\InstitutionRepresentativeController;
 use App\Http\Controllers\ProfileController;
@@ -45,6 +46,7 @@ Route::middleware(['auth', 'cache.headers:no_store'])->group(function (): void {
     Route::get('/painel', fn (Request $request) => to_route('dashboard.'.$request->user()->role->value))
         ->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::post('/acesso/encerrar', [ImpersonationController::class, 'stop'])->name('impersonation.stop');
 
     Route::get('/perfil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/perfil', [ProfileController::class, 'update'])->name('profile.update');
@@ -119,6 +121,10 @@ Route::middleware(['auth', 'cache.headers:no_store'])->group(function (): void {
         ->name('users.index');
     Route::post('/usuarios', [UserController::class, 'store'])
         ->name('users.store');
+    Route::post('/usuarios/{user}/acessar', [ImpersonationController::class, 'start'])
+        ->whereNumber('user')
+        ->middleware('throttle:10,1')
+        ->name('users.impersonate');
     Route::get('/usuarios/{user}/foto', [ProfileController::class, 'avatar'])
         ->whereNumber('user')
         ->withoutMiddleware('cache.headers:no_store')

@@ -22,6 +22,7 @@
     <script src="{{ asset('js/app.js') }}"></script>
 </head>
 <body>
+    <x-impersonation-banner />
     <div class="admin-shell">
         <aside id="admin-sidebar" class="admin-sidebar" aria-label="Menu lateral administrativo">
             <div class="sidebar-brand">

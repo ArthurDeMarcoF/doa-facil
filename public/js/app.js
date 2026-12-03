@@ -2248,6 +2248,15 @@ const initUserEditModal = () => {
         activeHidden.disabled = isSelf;
         submitBtn.disabled = isSelf;
 
+        const impersonateForm = dialog.querySelector('[data-user-impersonate-form]');
+        const impersonateBtn = dialog.querySelector('[data-modal-impersonate]');
+        const impersonateUrl = row.dataset.userImpersonateUrl || '';
+
+        if (impersonateForm && impersonateBtn) {
+            impersonateForm.action = impersonateUrl;
+            impersonateBtn.hidden = impersonateUrl === '';
+        }
+
         if (!dialog.open) {
             dialog.showModal();
         }

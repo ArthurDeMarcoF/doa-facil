@@ -11,6 +11,7 @@
     <script src="{{ asset('js/app.js') }}"></script>
 </head>
 <body>
+    <x-impersonation-banner />
     <div class="public-shell">
         <header class="site-header">
             <div class="container site-header-inner">

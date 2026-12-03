@@ -226,6 +226,7 @@
                     data-user-is-self="{{ $isSelf ? 'true' : 'false' }}"
                     data-user-institutions="{{ $listedUser->institutions->pluck('id')->implode(',') }}"
                     data-user-update-url="{{ route('users.update', $listedUser) }}"
+                    data-user-impersonate-url="{{ ! $isSelf && $listedUser->active && $listedUser->role !== UserRole::Admin && ! session()->has('impersonator_id') ? route('users.impersonate', $listedUser) : '' }}"
                 >
                     <td>
                         <div class="user-cell">
@@ -432,6 +433,16 @@
                     </div>
 
                     <footer class="modal-footer">
+                        <button
+                            type="submit"
+                            form="user-impersonate-form"
+                            class="btn btn-outline modal-impersonate-btn"
+                            data-modal-impersonate
+                            hidden
+                        >
+                            <x-icon name="arrow-right" />
+                            <span>Entrar nesta conta</span>
+                        </button>
                         <x-button type="button" variant="outline" data-modal-close>
                             Cancelar
                         </x-button>
@@ -439,6 +450,10 @@
                             Salvar alterações
                         </x-button>
                     </footer>
+                </form>
+
+                <form method="post" action="" id="user-impersonate-form" data-user-impersonate-form hidden>
+                    @csrf
                 </form>
             </div>
         </dialog>
