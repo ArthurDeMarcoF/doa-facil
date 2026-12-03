@@ -137,9 +137,9 @@ Depois de rodar o seeder, entre em [http://localhost:8080/login](http://localhos
 
 | Perfil | Nome | E-mail | Senha |
 | :--- | :--- | :--- | :--- |
-| 🛡️ Administrador | Helena Ribeiro | `admin@doafacil.test` | `DoaFacilDemo!2026` |
-| 🏢 Instituição | Mariana Duarte | `institution@doafacil.test` | `DoaFacilDemo!2026` |
-| 🙋 Doador | Rafael Nunes | `donor@doafacil.test` | `DoaFacilDemo!2026` |
+| 🛡️ Administrador | Admin | `admin@doafacil.test` | `DoaFacilDemo!2026` |
+| 🏢 Instituição | Instituição | `institution@doafacil.test` | `DoaFacilDemo!2026` |
+| 🙋 Doador | Doador | `donor@doafacil.test` | `DoaFacilDemo!2026` |
 
 A conta de instituição representa a **Associação Comunitária Caminhos do Vale**. Também é possível criar uma nova conta de doador em [`/cadastro`](http://localhost:8080/cadastro).
 

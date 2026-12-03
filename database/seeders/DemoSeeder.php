@@ -27,9 +27,9 @@ class DemoSeeder extends Seeder
 
     private function seedDemo(): void
     {
-        $this->demoUser(UserRole::Admin, 'Helena Ribeiro', 'Administrador de demonstração');
-        $representative = $this->demoUser(UserRole::Institution, 'Mariana Duarte', 'Representante de demonstração');
-        $donor = $this->demoUser(UserRole::Donor, 'Rafael Nunes', 'Doador de demonstração');
+        $this->demoUser(UserRole::Admin, 'Admin', ['Administrador de demonstração', 'Helena Ribeiro']);
+        $representative = $this->demoUser(UserRole::Institution, 'Instituição', ['Representante de demonstração', 'Mariana Duarte']);
+        $donor = $this->demoUser(UserRole::Donor, 'Doador', ['Doador de demonstração', 'Rafael Nunes']);
 
         $institution = $this->demoInstitution();
 
@@ -105,7 +105,7 @@ class DemoSeeder extends Seeder
         return $legacy;
     }
 
-    private function demoUser(UserRole $role, string $name, string $legacyName): User
+    private function demoUser(UserRole $role, string $name, array $legacyNames): User
     {
         $email = $role->value.'@doafacil.test';
         $user = User::firstOrCreate(
@@ -117,7 +117,7 @@ class DemoSeeder extends Seeder
             throw new LogicException("O usuário de demonstração {$email} já existe com outro perfil.");
         }
 
-        if ($user->name === $legacyName) {
+        if (in_array($user->name, $legacyNames, true)) {
             $user->update(['name' => $name]);
         }
 
