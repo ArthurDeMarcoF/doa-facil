@@ -1,11 +1,12 @@
 @extends('layouts.admin', [
     'title' => 'Nova instituição',
-    'subtitle' => 'Preencha os dados cadastrais da instituição social.',
+    'subtitle' => 'Cadastre uma nova instituição parceira e suas informações de contato.',
 ])
 
 @section('header-actions')
     <x-button :href="route('institutions.index')" variant="outline" size="sm">
-        Voltar para instituições
+        <x-icon name="arrow-left" />
+        <span>Voltar para instituições</span>
     </x-button>
 @endsection
 

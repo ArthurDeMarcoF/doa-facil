@@ -1,12 +1,13 @@
 @extends('layouts.admin', [
     'title' => 'Instituições',
-    'subtitle' => 'Consulte e gerencie as instituições sociais cadastradas e a quantidade de campanhas vinculadas.',
+    'subtitle' => 'Consulte e gerencie as instituições cadastradas, seus contatos e o número de campanhas vinculadas.',
 ])
 
 @section('header-actions')
     @can('create', \App\Models\Institution::class)
-        <x-button :href="route('institutions.create')" variant="primary">
-            Nova instituição
+        <x-button :href="route('institutions.create')" variant="primary" size="sm">
+            <x-icon name="plus" />
+            <span>Nova instituição</span>
         </x-button>
     @endcan
 @endsection
@@ -15,17 +16,20 @@
     <form class="filter-bar" method="get" action="{{ route('institutions.index') }}" role="search">
         <div class="filter-group">
             <label class="form-label" for="filter-search">Pesquisar por nome</label>
-            <input
-                class="form-control"
-                id="filter-search"
-                name="search"
-                type="search"
-                placeholder="Nome da instituição"
-                value="{{ $search }}"
-            >
+            <span class="input-icon">
+                <x-icon name="search" />
+                <input
+                    class="form-control"
+                    id="filter-search"
+                    name="search"
+                    type="search"
+                    placeholder="Nome da instituição"
+                    value="{{ $search }}"
+                >
+            </span>
         </div>
 
-        <div class="filter-group" style="max-width: 15rem;">
+        <div class="filter-group filter-group-sm">
             <label class="form-label" for="filter-status">Situação</label>
             <select class="form-control" id="filter-status" name="status">
                 <option value="">Todas as situações</option>
@@ -48,12 +52,19 @@
 
     @if ($institutions->isEmpty())
         <x-empty-state
+            :icon="($search !== '' || $status !== '') ? 'search' : 'building'"
             title="Nenhuma instituição encontrada"
-            description="Não há instituições sociais que correspondam aos filtros aplicados."
+            :description="($search !== '' || $status !== '') ? 'Não há instituições que correspondam aos filtros aplicados.' : 'Cadastre a primeira instituição para começar a gerenciar campanhas.'"
         >
+            @if ($search !== '' || $status !== '')
+                <x-button :href="route('institutions.index')" variant="outline" size="sm">
+                    Limpar filtros
+                </x-button>
+            @endif
             @can('create', \App\Models\Institution::class)
                 <x-button :href="route('institutions.create')" variant="primary" size="sm">
-                    Nova instituição
+                    <x-icon name="plus" />
+                    <span>Nova instituição</span>
                 </x-button>
             @endcan
         </x-empty-state>
@@ -61,12 +72,12 @@
         <x-table>
             <x-slot:head>
                 <tr>
-                    <th>Nome</th>
-                    <th>Cidade</th>
-                    <th>Telefone</th>
-                    <th>E-mail</th>
-                    <th>Situação</th>
-                    <th>Quantidade de campanhas</th>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Cidade</th>
+                    <th scope="col">Telefone</th>
+                    <th scope="col">E-mail</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col" class="col-numeric">Campanhas</th>
                 </tr>
             </x-slot:head>
 
@@ -88,11 +99,11 @@
                     <td>{{ $institution->phone }}</td>
                     <td>{{ $institution->email }}</td>
                     <td>
-                        <x-badge :variant="$institution->active ? 'success' : 'neutral'">
+                        <x-badge :variant="$institution->active ? 'success' : 'neutral'" :dot="true">
                             {{ $institution->active ? 'Ativa' : 'Inativa' }}
                         </x-badge>
                     </td>
-                    <td>{{ $institution->campaigns_count }}</td>
+                    <td class="col-numeric">{{ $institution->campaigns_count }}</td>
                 </tr>
             @endforeach
         </x-table>

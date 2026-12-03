@@ -1,6 +1,6 @@
 @extends('layouts.admin', [
     'title' => 'Minhas doações',
-    'subtitle' => 'Acompanhe as doações físicas que você registrou e consulte as orientações para entrega.',
+    'subtitle' => 'Acompanhe as doações registradas por você e consulte as orientações de entrega de cada campanha.',
 ])
 
 @php
@@ -9,7 +9,8 @@
 
 @section('header-actions')
     <x-button :href="route('campaigns.index')" variant="primary" size="sm">
-        Campanhas públicas
+        <x-icon name="globe" />
+        <span>Explorar campanhas</span>
     </x-button>
 @endsection
 
@@ -19,26 +20,34 @@
             label="Total de doações"
             :value="$counts->sum()"
             description="Registros realizados por você"
+            icon="heart"
+            tone="neutral"
         />
         <x-card
             label="Pendentes"
             :value="$counts->get(DonationStatus::Pending->value, 0)"
             description="Aguardando entrega e confirmação"
+            icon="clock"
+            tone="warning"
         />
         <x-card
             label="Recebidas"
             :value="$counts->get(DonationStatus::Received->value, 0)"
             description="Entregas confirmadas pela instituição"
+            icon="check-circle"
+            tone="success"
         />
         <x-card
             label="Canceladas"
             :value="$counts->get(DonationStatus::Cancelled->value, 0)"
-            description="Registros cancelados por você"
+            description="Doações canceladas"
+            icon="x-circle"
+            tone="danger"
         />
     </div>
 
-    <form class="filter-bar" method="get" action="{{ route('donations.mine') }}">
-        <div class="filter-group" style="max-width: 18rem;">
+    <form class="filter-bar" method="get" action="{{ route('donations.mine') }}" role="search">
+        <div class="filter-group filter-group-md">
             <label class="form-label" for="filter-status">Situação</label>
             <select class="form-control" id="filter-status" name="status">
                 <option value="">Todas as situações</option>
@@ -64,9 +73,15 @@
 
     @if ($donations->isEmpty())
         <x-empty-state
+            :icon="$status !== '' ? 'search' : 'heart'"
             title="Nenhuma doação registrada"
-            description="Você ainda não possui doações para os critérios selecionados. Escolha uma campanha aberta para contribuir."
+            :description="$status !== '' ? 'Você não possui doações com a situação selecionada.' : 'Você ainda não registrou doações. Escolha uma campanha aberta para contribuir.'"
         >
+            @if ($status !== '')
+                <x-button :href="route('donations.mine')" variant="outline" size="sm">
+                    Limpar filtro
+                </x-button>
+            @endif
             <x-button :href="route('campaigns.index')" variant="primary" size="sm">
                 Ver campanhas públicas
             </x-button>
@@ -78,7 +93,7 @@
                     <th scope="col">Campanha</th>
                     <th scope="col">Instituição</th>
                     <th scope="col">Contribuição</th>
-                    <th scope="col">Quantidade e unidade</th>
+                    <th scope="col">Quantidade</th>
                     <th scope="col">Data de registro</th>
                     <th scope="col">Situação</th>
                     <th scope="col">Ações</th>
@@ -109,12 +124,12 @@
                         </time>
                     </td>
                     <td>
-                        <x-badge :variant="$donation->status->badgeVariant()">
+                        <x-badge :variant="$donation->status->badgeVariant()" :dot="true">
                             {{ $donation->status->label() }}
                         </x-badge>
                     </td>
                     <td>
-                        <div class="page-actions">
+                        <div class="table-actions">
                             <x-button :href="$detailUrl" variant="outline" size="sm">
                                 Detalhes
                             </x-button>

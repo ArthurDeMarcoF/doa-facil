@@ -1,107 +1,129 @@
 @extends('layouts.admin', [
     'title' => 'Usuários e representantes',
-    'subtitle' => 'Cadastre representantes, vincule instituições, ative ou inative contas e gerencie permissões com segurança.',
+    'subtitle' => 'Gerencie contas de acesso, perfis de permissão e vínculos com instituições.',
 ])
 
 @php
     use App\Enums\UserRole;
+
+    $hasCreateFormInput = $errors->hasAny(['name', 'email', 'institution_id', 'password', 'password_confirmation'])
+        || old('name') !== null
+        || old('email') !== null;
 @endphp
 
 @section('header-actions')
     <x-button :href="route('institutions.index')" variant="outline" size="sm">
-        Ver instituições
+        <x-icon name="building" />
+        <span>Ver instituições</span>
     </x-button>
 @endsection
 
 @section('content')
-    <x-card
-        title="Cadastrar usuário representante"
-        subtitle="Crie uma nova conta com perfil de representante e, opcionalmente, vincule-a a uma instituição."
-    >
-        <form method="post" action="{{ route('users.store') }}" class="form-stack">
-            @csrf
-
-            <div class="form-grid">
-                <x-field class="col-4" label="Nome" for="name" name="name" :required="true">
-                    <input
-                        class="form-control"
-                        id="name"
-                        name="name"
-                        type="text"
-                        required
-                        maxlength="255"
-                        value="{{ is_string(old('name')) ? old('name') : '' }}"
-                    >
-                </x-field>
-
-                <x-field class="col-4" label="E-mail" for="email" name="email" :required="true">
-                    <input
-                        class="form-control"
-                        id="email"
-                        name="email"
-                        type="email"
-                        required
-                        maxlength="255"
-                        value="{{ is_string(old('email')) ? old('email') : '' }}"
-                    >
-                </x-field>
-
-                <x-field class="col-4" label="Vincular à instituição (opcional)" for="institution_id" name="institution_id">
-                    <select class="form-control" id="institution_id" name="institution_id">
-                        <option value="">Sem vínculo inicial</option>
-                        @foreach ($institutions as $institution)
-                            <option value="{{ $institution->id }}" @selected((int) old('institution_id') === $institution->id)>
-                                {{ $institution->name }} ({{ $institution->city }}/{{ $institution->state }})
-                            </option>
-                        @endforeach
-                    </select>
-                </x-field>
-
-                <x-field class="col-6" label="Senha" for="password" name="password" :required="true" help="Mínimo de 8 caracteres.">
-                    <input
-                        class="form-control"
-                        id="password"
-                        name="password"
-                        type="password"
-                        required
-                        minlength="8"
-                    >
-                </x-field>
-
-                <x-field class="col-6" label="Confirmar senha" for="password_confirmation" name="password_confirmation" :required="true">
-                    <input
-                        class="form-control"
-                        id="password_confirmation"
-                        name="password_confirmation"
-                        type="password"
-                        required
-                        minlength="8"
-                    >
-                </x-field>
+    <details class="card collapsible-card" @if ($hasCreateFormInput) open @endif>
+        <summary class="card-header">
+            <div class="card-header-text">
+                <h2 class="card-title">Cadastrar novo representante</h2>
+                <p class="card-subtitle">Crie uma conta de representante e, opcionalmente, vincule-a a uma instituição.</p>
             </div>
+            <span class="collapsible-summary-indicator">
+                <x-icon name="chevron-down" />
+                <span class="collapsible-label-open">Abrir formulário</span>
+                <span class="collapsible-label-close">Fechar formulário</span>
+            </span>
+        </summary>
 
-            <div class="form-actions">
-                <x-button type="submit" variant="primary">
-                    Cadastrar representante
-                </x-button>
-            </div>
-        </form>
-    </x-card>
+        <div class="card-body">
+            <form method="post" action="{{ route('users.store') }}" class="form-stack">
+                @csrf
+
+                <div class="form-grid">
+                    <x-field class="col-4" label="Nome" for="name" name="name" :required="true">
+                        <input
+                            class="form-control"
+                            id="name"
+                            name="name"
+                            type="text"
+                            placeholder="Nome completo"
+                            required
+                            maxlength="255"
+                            value="{{ is_string(old('name')) ? old('name') : '' }}"
+                        >
+                    </x-field>
+
+                    <x-field class="col-4" label="E-mail" for="email" name="email" :required="true">
+                        <input
+                            class="form-control"
+                            id="email"
+                            name="email"
+                            type="email"
+                            placeholder="representante@instituicao.org.br"
+                            required
+                            maxlength="255"
+                            value="{{ is_string(old('email')) ? old('email') : '' }}"
+                        >
+                    </x-field>
+
+                    <x-field class="col-4" label="Instituição (opcional)" for="institution_id" name="institution_id">
+                        <select class="form-control" id="institution_id" name="institution_id">
+                            <option value="">Sem vínculo inicial</option>
+                            @foreach ($institutions as $institution)
+                                <option value="{{ $institution->id }}" @selected((int) old('institution_id') === $institution->id)>
+                                    {{ $institution->name }} ({{ $institution->city }}/{{ $institution->state }})
+                                </option>
+                            @endforeach
+                        </select>
+                    </x-field>
+
+                    <x-field class="col-6" label="Senha" for="password" name="password" :required="true" help="Mínimo de 8 caracteres.">
+                        <input
+                            class="form-control"
+                            id="password"
+                            name="password"
+                            type="password"
+                            required
+                            minlength="8"
+                        >
+                    </x-field>
+
+                    <x-field class="col-6" label="Confirmar senha" for="password_confirmation" name="password_confirmation" :required="true">
+                        <input
+                            class="form-control"
+                            id="password_confirmation"
+                            name="password_confirmation"
+                            type="password"
+                            required
+                            minlength="8"
+                        >
+                    </x-field>
+                </div>
+
+                <div class="form-actions">
+                    <x-button type="submit" variant="primary">
+                        <x-icon name="user-plus" />
+                        <span>Cadastrar representante</span>
+                    </x-button>
+                </div>
+            </form>
+        </div>
+    </details>
 
     <form class="filter-bar" method="get" action="{{ route('users.index') }}" role="search">
         <div class="filter-group">
             <label class="form-label" for="user-search">Pesquisar usuário</label>
-            <input
-                class="form-control"
-                id="user-search"
-                name="search"
-                type="search"
-                placeholder="Nome ou e-mail"
-                value="{{ $search }}"
-            >
+            <span class="input-icon">
+                <x-icon name="search" />
+                <input
+                    class="form-control"
+                    id="user-search"
+                    name="search"
+                    type="search"
+                    placeholder="Nome ou e-mail"
+                    value="{{ $search }}"
+                >
+            </span>
         </div>
 
-        <div class="filter-group" style="max-width: 15rem;">
+        <div class="filter-group filter-group-sm">
             <label class="form-label" for="user-role">Perfil</label>
             <select class="form-control" id="user-role" name="role">
                 <option value="">Todos os perfis</option>
@@ -111,7 +133,7 @@
             </select>
         </div>
 
-        <div class="filter-group" style="max-width: 14rem;">
+        <div class="filter-group filter-group-sm">
             <label class="form-label" for="user-status">Situação</label>
             <select class="form-control" id="user-status" name="status">
                 <option value="">Todas as situações</option>
@@ -134,44 +156,60 @@
 
     @if ($users->isEmpty())
         <x-empty-state
+            icon="users"
             title="Nenhum usuário encontrado"
             description="Não foram encontrados usuários com os critérios informados."
-        />
+        >
+            @if ($search !== '' || $role !== '' || $status !== '')
+                <x-button :href="route('users.index')" variant="outline" size="sm">
+                    Limpar filtros
+                </x-button>
+            @endif
+        </x-empty-state>
     @else
         <x-table>
             <x-slot:head>
                 <tr>
-                    <th>Usuário</th>
-                    <th>Perfil e permissões</th>
-                    <th>Instituições vinculadas</th>
-                    <th>Situação</th>
-                    <th>Ações</th>
+                    <th scope="col">Usuário</th>
+                    <th scope="col">Perfil</th>
+                    <th scope="col">Instituições vinculadas</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col">Ações</th>
                 </tr>
             </x-slot:head>
 
             @foreach ($users as $listedUser)
                 @php
                     $isSelf = auth()->id() === $listedUser->id;
+                    $userInitials = collect(preg_split('/\s+/', trim((string) $listedUser->name)))
+                        ->filter()
+                        ->take(2)
+                        ->map(fn (string $part) => mb_strtoupper(mb_substr($part, 0, 1)))
+                        ->implode('');
                 @endphp
                 <tr>
                     <td>
-                        <strong>{{ $listedUser->name }}</strong>
-                        <span class="table-secondary-text">{{ $listedUser->email }}</span>
+                        <div class="user-cell">
+                            <span class="user-avatar-sm" aria-hidden="true">{{ $userInitials }}</span>
+                            <div>
+                                <strong>{{ $listedUser->name }}</strong>
+                                <span class="table-secondary-text">{{ $listedUser->email }}</span>
+                            </div>
+                        </div>
                     </td>
                     <td>
                         <form
                             method="post"
                             action="{{ route('users.update', $listedUser) }}"
-                            class="page-actions"
+                            class="inline-role-form"
                         >
                             @csrf
                             @method('PATCH')
                             <label class="sr-only" for="role-{{ $listedUser->id }}">Perfil de {{ $listedUser->name }}</label>
                             <select
-                                class="form-control"
+                                class="form-control inline-role-select"
                                 id="role-{{ $listedUser->id }}"
                                 name="role"
-                                style="width: auto; min-width: 11rem;"
                                 @disabled($isSelf)
                             >
                                 <option value="admin" @selected($listedUser->role === UserRole::Admin)>Administrador</option>
@@ -180,16 +218,16 @@
                             </select>
                             @if (! $isSelf)
                                 <x-button type="submit" variant="outline" size="sm">
-                                    Salvar perfil
+                                    Salvar
                                 </x-button>
                             @endif
                         </form>
                     </td>
                     <td>
                         @if ($listedUser->role !== UserRole::Institution)
-                            <span class="table-secondary-text">Não aplicável ao perfil</span>
+                            <span class="table-secondary-text">—</span>
                         @elseif ($listedUser->institutions->isEmpty())
-                            <span class="table-secondary-text">Nenhuma instituição vinculada</span>
+                            <span class="table-secondary-text">Sem vínculo</span>
                         @else
                             <div class="page-actions">
                                 @foreach ($listedUser->institutions as $linkedInstitution)
@@ -204,7 +242,7 @@
                         @endif
                     </td>
                     <td>
-                        <x-badge :variant="$listedUser->active ? 'success' : 'neutral'">
+                        <x-badge :variant="$listedUser->active ? 'success' : 'neutral'" :dot="true">
                             {{ $listedUser->active ? 'Ativo' : 'Inativo' }}
                         </x-badge>
                     </td>

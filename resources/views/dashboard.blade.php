@@ -1,5 +1,3 @@
-@extends('layouts.admin', ['title' => $title ?? 'Painel'])
-
 @php
     use App\Enums\CampaignStatus;
     use App\Enums\DonationStatus;
@@ -10,32 +8,50 @@
     use App\Models\User;
 
     $user = auth()->user();
+    $firstName = collect(preg_split('/\s+/', trim((string) $user?->name)))->first() ?: 'usuário';
+
+    $dashboardSubtitle = match ($user?->role) {
+        UserRole::Admin => "Olá, {$firstName}. Acompanhe os indicadores gerais e acesse rapidamente os módulos da plataforma.",
+        UserRole::Institution => "Olá, {$firstName}. Acompanhe suas instituições, campanhas e o recebimento de doações.",
+        UserRole::Donor => "Olá, {$firstName}. Acompanhe suas contribuições e descubra novas causas para apoiar.",
+        default => 'Visão geral da sua conta no DoaFácil.',
+    };
 @endphp
+
+@extends('layouts.admin', [
+    'title' => $title ?? 'Painel',
+    'subtitle' => $dashboardSubtitle,
+])
 
 @section('header-actions')
     @if ($user?->hasRole(UserRole::Admin))
         <x-button :href="route('institutions.create')" variant="primary" size="sm">
-            Nova instituição
+            <x-icon name="plus" />
+            <span>Nova instituição</span>
         </x-button>
         <x-button :href="route('management.donations.index')" variant="outline" size="sm">
-            Controle de doações
+            <x-icon name="gift" />
+            <span>Controle de doações</span>
         </x-button>
     @elseif ($user?->hasRole(UserRole::Institution))
-        <x-button :href="route('management.donations.index')" variant="primary" size="sm">
-            Controle de doações
+        <x-button :href="route('management.campaigns.create')" variant="primary" size="sm">
+            <x-icon name="plus" />
+            <span>Nova campanha</span>
         </x-button>
-        <x-button :href="route('institutions.index')" variant="outline" size="sm">
-            Minhas instituições
+        <x-button :href="route('management.donations.index')" variant="outline" size="sm">
+            <x-icon name="gift" />
+            <span>Controle de doações</span>
         </x-button>
     @elseif ($user?->hasRole(UserRole::Donor))
-        <x-button :href="route('donations.mine')" variant="primary" size="sm">
-            Minhas doações
+        <x-button :href="route('campaigns.index')" variant="primary" size="sm">
+            <x-icon name="globe" />
+            <span>Explorar campanhas</span>
+        </x-button>
+        <x-button :href="route('donations.mine')" variant="outline" size="sm">
+            <x-icon name="heart" />
+            <span>Minhas doações</span>
         </x-button>
     @endif
-
-    <x-button :href="route('campaigns.index')" variant="outline" size="sm">
-        Campanhas públicas
-    </x-button>
 @endsection
 
 @section('content')
@@ -52,42 +68,81 @@
             <x-card
                 label="Instituições ativas"
                 :value="$activeInstitutionsCount"
-                :description="$totalInstitutionsCount.' instituições cadastradas no total'"
+                :description="$totalInstitutionsCount === 1 ? '1 cadastrada no total' : $totalInstitutionsCount.' cadastradas no total'"
+                icon="building"
+                tone="success"
             />
             <x-card
                 label="Campanhas abertas"
                 :value="$openCampaignsCount"
-                description="Campanhas sociais com status aberto"
+                description="Abertas para receber doações"
+                icon="megaphone"
+                tone="primary"
             />
             <x-card
                 label="Representantes ativos"
                 :value="$representativesCount"
-                description="Usuários autorizados para instituições"
+                description="Contas vinculadas a instituições"
+                icon="users"
+                tone="neutral"
             />
             <x-card
                 label="Doações registradas"
                 :value="$donationsCount"
-                description="Histórico total de doações no sistema"
+                description="Total de doações na plataforma"
+                icon="gift"
+                tone="success"
             />
         </div>
 
         <x-card
-            title="Administração do sistema"
-            subtitle="Gerencie as instituições sociais cadastradas, seus representantes vinculados, campanhas e o recebimento de doações."
+            title="Acesso rápido"
+            subtitle="Gerencie instituições, campanhas solidárias, representantes e o recebimento de doações."
         >
-            <div class="page-actions">
-                <x-button :href="route('institutions.index')" variant="primary">
-                    Gerenciar instituições
-                </x-button>
-                <x-button :href="route('management.campaigns.index')" variant="outline">
-                    Gerenciar campanhas
-                </x-button>
-                <x-button :href="route('management.donations.index')" variant="outline">
-                    Controle de doações
-                </x-button>
-                <x-button :href="route('users.index')" variant="outline">
-                    Usuários e representantes
-                </x-button>
+            <div class="quick-actions-grid">
+                <a class="quick-action-card" href="{{ route('institutions.index') }}">
+                    <span class="quick-action-icon"><x-icon name="building" /></span>
+                    <span class="quick-action-body">
+                        <span class="quick-action-title">
+                            <span>Instituições</span>
+                            <x-icon name="arrow-right" />
+                        </span>
+                        <p class="quick-action-desc">Cadastre, edite e gerencie representantes das entidades parceiras.</p>
+                    </span>
+                </a>
+
+                <a class="quick-action-card" href="{{ route('management.campaigns.index') }}">
+                    <span class="quick-action-icon"><x-icon name="megaphone" /></span>
+                    <span class="quick-action-body">
+                        <span class="quick-action-title">
+                            <span>Campanhas</span>
+                            <x-icon name="arrow-right" />
+                        </span>
+                        <p class="quick-action-desc">Publique campanhas, defina necessidades e controle os prazos.</p>
+                    </span>
+                </a>
+
+                <a class="quick-action-card" href="{{ route('management.donations.index') }}">
+                    <span class="quick-action-icon"><x-icon name="gift" /></span>
+                    <span class="quick-action-body">
+                        <span class="quick-action-title">
+                            <span>Controle de doações</span>
+                            <x-icon name="arrow-right" />
+                        </span>
+                        <p class="quick-action-desc">Acompanhe entregas pendentes e confirme os recebimentos.</p>
+                    </span>
+                </a>
+
+                <a class="quick-action-card" href="{{ route('users.index') }}">
+                    <span class="quick-action-icon"><x-icon name="users" /></span>
+                    <span class="quick-action-body">
+                        <span class="quick-action-title">
+                            <span>Usuários e perfis</span>
+                            <x-icon name="arrow-right" />
+                        </span>
+                        <p class="quick-action-desc">Adicione representantes, ajuste permissões e controle o acesso.</p>
+                    </span>
+                </a>
             </div>
         </x-card>
     @elseif ($user?->hasRole(UserRole::Institution))
@@ -109,44 +164,90 @@
             <x-card
                 label="Instituições vinculadas"
                 :value="$representedInstitutions->count()"
-                description="Instituições que você representa"
+                description="Entidades que você representa"
+                icon="building"
+                tone="neutral"
             />
             <x-card
-                label="Campanhas da instituição"
+                label="Campanhas criadas"
                 :value="$campaignsCount"
-                description="Campanhas associadas às suas instituições"
+                description="Campanhas das suas instituições"
+                icon="megaphone"
+                tone="primary"
             />
             <x-card
                 label="Doações pendentes"
                 :value="$pendingDonationsCount"
-                description="Aguardando confirmação de recebimento"
+                description="Aguardando entrega e confirmação"
+                icon="clock"
+                tone="warning"
             />
             <x-card
                 label="Doações recebidas"
                 :value="$receivedDonationsCount"
-                description="Recebimentos confirmados"
+                description="Entregas já confirmadas"
+                icon="check-circle"
+                tone="success"
             />
         </div>
 
+        <x-card title="Ações frequentes" subtitle="Atalhos para gerenciar suas campanhas e confirmar doações recebidas.">
+            <div class="quick-actions-grid">
+                <a class="quick-action-card" href="{{ route('management.campaigns.index') }}">
+                    <span class="quick-action-icon"><x-icon name="megaphone" /></span>
+                    <span class="quick-action-body">
+                        <span class="quick-action-title">
+                            <span>Gerenciar campanhas</span>
+                            <x-icon name="arrow-right" />
+                        </span>
+                        <p class="quick-action-desc">Crie novas arrecadações ou atualize necessidades e datas.</p>
+                    </span>
+                </a>
+
+                <a class="quick-action-card" href="{{ route('management.donations.index') }}">
+                    <span class="quick-action-icon"><x-icon name="gift" /></span>
+                    <span class="quick-action-body">
+                        <span class="quick-action-title">
+                            <span>Controle de doações</span>
+                            <x-icon name="arrow-right" />
+                        </span>
+                        <p class="quick-action-desc">Visualize doações pendentes e confirme os itens recebidos.</p>
+                    </span>
+                </a>
+
+                <a class="quick-action-card" href="{{ route('institutions.index') }}">
+                    <span class="quick-action-icon"><x-icon name="building" /></span>
+                    <span class="quick-action-body">
+                        <span class="quick-action-title">
+                            <span>Minhas instituições</span>
+                            <x-icon name="arrow-right" />
+                        </span>
+                        <p class="quick-action-desc">Mantenha endereço, telefone e e-mail de contato atualizados.</p>
+                    </span>
+                </a>
+            </div>
+        </x-card>
+
         @if ($representedInstitutions->isEmpty())
             <x-empty-state
-                title="Nenhuma instituição vinculada ao seu usuário"
-                description="Solicite ao administrador do sistema o vínculo do seu usuário com a instituição que você representa."
+                icon="building"
+                title="Nenhuma instituição vinculada à sua conta"
+                description="Solicite a um administrador o vínculo da sua conta com a instituição que você representa."
             />
         @else
             <x-card
                 title="Instituições sob sua representação"
-                subtitle="Clique em uma instituição para consultar ou atualizar seus dados cadastrais."
+                subtitle="Selecione uma instituição para consultar ou atualizar os dados cadastrais."
             >
                 <x-table>
                     <x-slot:head>
                         <tr>
-                            <th>Nome</th>
-                            <th>Cidade</th>
-                            <th>Telefone</th>
-                            <th>E-mail</th>
-                            <th>Situação</th>
-                            <th>Campanhas</th>
+                            <th scope="col">Nome</th>
+                            <th scope="col">Cidade</th>
+                            <th scope="col">Telefone</th>
+                            <th scope="col">E-mail</th>
+                            <th scope="col">Situação</th>
+                            <th scope="col" class="col-numeric">Campanhas</th>
                         </tr>
                     </x-slot:head>
 
@@ -165,11 +266,11 @@
                             <td>{{ $institution->phone }}</td>
                             <td>{{ $institution->email }}</td>
                             <td>
-                                <x-badge :variant="$institution->active ? 'success' : 'neutral'">
+                                <x-badge :variant="$institution->active ? 'success' : 'neutral'" :dot="true">
                                     {{ $institution->active ? 'Ativa' : 'Inativa' }}
                                 </x-badge>
                             </td>
-                            <td>{{ $institution->campaigns_count }}</td>
+                            <td class="col-numeric">{{ $institution->campaigns_count }}</td>
                         </tr>
                     @endforeach
                 </x-table>
@@ -188,31 +289,63 @@
             <x-card
                 label="Campanhas disponíveis"
                 :value="$availableCampaignsCount"
-                description="Campanhas abertas para receber doações"
+                description="Causas abertas para receber doações"
+                icon="megaphone"
+                tone="primary"
             />
             <x-card
                 label="Minhas doações"
                 :value="$myDonationsCount"
-                description="Total de doações registradas por você"
+                description="Contribuições registradas por você"
+                icon="heart"
+                tone="neutral"
             />
             <x-card
                 label="Doações confirmadas"
                 :value="$confirmedDonationsCount"
                 description="Entregas confirmadas pelas instituições"
+                icon="check-circle"
+                tone="success"
             />
         </div>
 
         <x-card
-            title="Participe das campanhas abertas"
-            subtitle="Consulte as necessidades das instituições sociais da comunidade, registre sua contribuição física e acompanhe suas entregas."
+            title="Como você pode ajudar hoje"
+            subtitle="Descubra o que as instituições da comunidade precisam e acompanhe o andamento das suas entregas."
         >
-            <div class="page-actions">
-                <x-button :href="route('campaigns.index')" variant="primary">
-                    Explorar campanhas públicas
-                </x-button>
-                <x-button :href="route('donations.mine')" variant="outline">
-                    Ver minhas doações
-                </x-button>
+            <div class="quick-actions-grid">
+                <a class="quick-action-card" href="{{ route('campaigns.index') }}">
+                    <span class="quick-action-icon"><x-icon name="globe" /></span>
+                    <span class="quick-action-body">
+                        <span class="quick-action-title">
+                            <span>Explorar campanhas públicas</span>
+                            <x-icon name="arrow-right" />
+                        </span>
+                        <p class="quick-action-desc">Pesquise campanhas por item necessário, instituição ou cidade.</p>
+                    </span>
+                </a>
+
+                <a class="quick-action-card" href="{{ route('donations.mine') }}">
+                    <span class="quick-action-icon"><x-icon name="heart" /></span>
+                    <span class="quick-action-body">
+                        <span class="quick-action-title">
+                            <span>Acompanhar minhas doações</span>
+                            <x-icon name="arrow-right" />
+                        </span>
+                        <p class="quick-action-desc">Consulte o status das entregas, endereços e comprovantes.</p>
+                    </span>
+                </a>
+
+                <a class="quick-action-card" href="{{ route('profile.edit') }}">
+                    <span class="quick-action-icon"><x-icon name="user" /></span>
+                    <span class="quick-action-body">
+                        <span class="quick-action-title">
+                            <span>Meu perfil</span>
+                            <x-icon name="arrow-right" />
+                        </span>
+                        <p class="quick-action-desc">Atualize seus dados de contato e mantenha sua senha segura.</p>
+                    </span>
+                </a>
             </div>
         </x-card>
     @endif

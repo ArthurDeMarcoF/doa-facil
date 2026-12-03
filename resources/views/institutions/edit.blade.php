@@ -1,36 +1,44 @@
 @extends('layouts.admin', [
     'title' => $institution->name,
-    'subtitle' => 'Edição cadastral e consulta de representantes vinculados à instituição.',
+    'subtitle' => 'Atualize os dados cadastrais e gerencie os representantes vinculados.',
 ])
 
 @section('header-actions')
     <x-button :href="route('institutions.index')" variant="outline" size="sm">
-        Voltar para instituições
+        <x-icon name="arrow-left" />
+        <span>Voltar para instituições</span>
     </x-button>
 @endsection
 
 @section('content')
     <div class="stats-grid">
         <x-card
+            class="stat-card-compact"
             label="Situação cadastral"
             :value="$institution->active ? 'Ativa' : 'Inativa'"
-            :description="$institution->active ? 'Apta a publicar campanhas sociais' : 'Publicação e exibição pública de campanhas bloqueadas'"
+            :description="$institution->active ? 'Apta a publicar campanhas abertas' : 'Publicação e exibição pública bloqueadas'"
+            :icon="$institution->active ? 'check-circle' : 'x-circle'"
+            :tone="$institution->active ? 'success' : 'neutral'"
         />
         <x-card
             label="Campanhas vinculadas"
             :value="$institution->campaigns_count"
-            description="Histórico preservado de campanhas da instituição"
+            description="Total de campanhas criadas por esta instituição"
+            icon="megaphone"
+            tone="primary"
         />
         <x-card
-            label="Representantes vinculados"
+            label="Representantes"
             :value="$institution->representatives->count()"
-            description="Usuários autorizados a gerenciar a instituição"
+            description="Contas autorizadas a gerenciar esta instituição"
+            icon="users"
+            tone="neutral"
         />
     </div>
 
     <x-card
         title="Dados cadastrais da instituição"
-        subtitle="Mantenha as informações de contato e localização sempre atualizadas."
+        subtitle="Mantenha as informações de contato e endereço sempre atualizadas para orientar os doadores."
     >
         <form method="post" action="{{ route('institutions.update', $institution) }}" class="form-stack">
             @csrf
@@ -51,22 +59,23 @@
 
     <x-card
         title="Representantes vinculados"
-        subtitle="Usuários autorizados a consultar e atualizar os dados desta instituição."
+        subtitle="Usuários autorizados a gerenciar campanhas, doações e dados desta instituição."
     >
         @if ($institution->representatives->isEmpty())
             <x-empty-state
+                icon="users"
                 title="Nenhum representante vinculado"
-                description="Esta instituição ainda não possui usuários representantes vinculados."
+                description="Esta instituição ainda não possui representantes vinculados."
             />
         @else
             <x-table>
                 <x-slot:head>
                     <tr>
-                        <th>Nome</th>
-                        <th>E-mail</th>
-                        <th>Situação do usuário</th>
+                        <th scope="col">Nome</th>
+                        <th scope="col">E-mail</th>
+                        <th scope="col">Situação</th>
                         @can('manage-representatives')
-                            <th>Ações</th>
+                            <th scope="col">Ações</th>
                         @endcan
                     </tr>
                 </x-slot:head>
@@ -76,13 +85,13 @@
                         <td><strong>{{ $representative->name }}</strong></td>
                         <td>{{ $representative->email }}</td>
                         <td>
-                            <x-badge :variant="$representative->active ? 'success' : 'neutral'">
+                            <x-badge :variant="$representative->active ? 'success' : 'neutral'" :dot="true">
                                 {{ $representative->active ? 'Ativo' : 'Inativo' }}
                             </x-badge>
                         </td>
                         @can('manage-representatives')
                             <td>
-                                <div class="page-actions">
+                                <div class="table-actions">
                                     <form method="post" action="{{ route('users.toggle-active', $representative) }}">
                                         @csrf
                                         @method('PATCH')
@@ -110,14 +119,16 @@
         @endif
 
         @can('manage-representatives')
-            <div class="form-grid" style="margin-top: 1.5rem;">
+            <div class="form-grid mt-lg">
                 <div class="col-6">
-                    <x-card
-                        title="Vincular representante existente"
-                        subtitle="Selecione um usuário com perfil de representante já cadastrado."
-                    >
+                    <section class="subcard">
+                        <header class="subcard-header">
+                            <h3 class="subcard-title">Vincular representante existente</h3>
+                            <p class="subcard-subtitle">Selecione uma conta de representante já cadastrada na plataforma.</p>
+                        </header>
+
                         @if ($availableRepresentatives->isEmpty())
-                            <p style="margin-bottom: 0; color: var(--color-text-muted); font-size: 0.9375rem;">
+                            <p class="text-muted-note">
                                 Todos os representantes cadastrados já estão vinculados a esta instituição ou ainda não há outros representantes disponíveis.
                             </p>
                         @else
@@ -146,14 +157,16 @@
                                 </div>
                             </form>
                         @endif
-                    </x-card>
+                    </section>
                 </div>
 
                 <div class="col-6">
-                    <x-card
-                        title="Cadastrar e vincular novo representante"
-                        subtitle="Crie um novo usuário representante já vinculado a esta instituição."
-                    >
+                    <section class="subcard">
+                        <header class="subcard-header">
+                            <h3 class="subcard-title">Cadastrar e vincular novo representante</h3>
+                            <p class="subcard-subtitle">Crie uma nova conta de representante já associada a esta instituição.</p>
+                        </header>
+
                         <form
                             method="post"
                             action="{{ route('institutions.representatives.store', $institution) }}"
@@ -209,11 +222,12 @@
 
                             <div class="form-actions">
                                 <x-button type="submit" variant="secondary" size="sm">
-                                    Cadastrar e vincular
+                                    <x-icon name="user-plus" />
+                                    <span>Cadastrar e vincular</span>
                                 </x-button>
                             </div>
                         </form>
-                    </x-card>
+                    </section>
                 </div>
             </div>
         @endcan

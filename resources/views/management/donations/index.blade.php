@@ -1,10 +1,12 @@
 @extends('layouts.admin', [
     'title' => 'Controle de doações',
-    'subtitle' => 'Acompanhe as doações físicas destinadas às campanhas e confirme o recebimento dos itens entregues.',
+    'subtitle' => 'Acompanhe as doações destinadas às campanhas e confirme o recebimento dos itens entregues.',
 ])
 
 @php
     use App\Enums\DonationStatus;
+
+    $hasFilters = ! empty(array_filter($filters ?? [], fn ($value) => $value !== null && $value !== ''));
 @endphp
 
 @section('content')
@@ -12,26 +14,34 @@
         <x-card
             label="Total de doações"
             :value="$counts->sum()"
-            description="Registros de doações nas campanhas autorizadas"
+            description="Doações vinculadas às suas campanhas"
+            icon="gift"
+            tone="neutral"
         />
         <x-card
             label="Pendentes"
             :value="$counts->get(DonationStatus::Pending->value, 0)"
             description="Aguardando entrega e confirmação"
+            icon="clock"
+            tone="warning"
         />
         <x-card
             label="Recebidas"
             :value="$counts->get(DonationStatus::Received->value, 0)"
             description="Recebimentos confirmados"
+            icon="check-circle"
+            tone="success"
         />
         <x-card
             label="Canceladas"
             :value="$counts->get(DonationStatus::Cancelled->value, 0)"
-            description="Doações canceladas pelos doadores"
+            description="Canceladas pelos doadores"
+            icon="x-circle"
+            tone="danger"
         />
     </div>
 
-    <form class="filter-bar" method="get" action="{{ route('management.donations.index') }}">
+    <form class="filter-bar" method="get" action="{{ route('management.donations.index') }}" role="search">
         <x-field class="filter-group" label="Campanha" name="campaign_id">
             <select class="form-control" id="campaign_id" name="campaign_id">
                 <option value="">Todas as campanhas</option>
@@ -46,7 +56,7 @@
             </select>
         </x-field>
 
-        <x-field class="filter-group" label="Situação" name="status">
+        <x-field class="filter-group filter-group-sm" label="Situação" name="status">
             <select class="form-control" id="status" name="status">
                 <option value="">Todas as situações</option>
                 @foreach (DonationStatus::cases() as $case)
@@ -57,7 +67,7 @@
             </select>
         </x-field>
 
-        <x-field class="filter-group" label="Período inicial" name="start_date">
+        <x-field class="filter-group filter-group-sm" label="Período inicial" name="start_date">
             <input
                 class="form-control"
                 type="date"
@@ -67,7 +77,7 @@
             >
         </x-field>
 
-        <x-field class="filter-group" label="Período final" name="end_date">
+        <x-field class="filter-group filter-group-sm" label="Período final" name="end_date">
             <input
                 class="form-control"
                 type="date"
@@ -81,7 +91,7 @@
             <x-button type="submit" variant="primary">
                 Filtrar
             </x-button>
-            @if (! empty($filters))
+            @if ($hasFilters)
                 <x-button :href="route('management.donations.index')" variant="outline">
                     Limpar
                 </x-button>
@@ -91,9 +101,16 @@
 
     @if ($donations->isEmpty())
         <x-empty-state
+            :icon="$hasFilters ? 'search' : 'gift'"
             title="Nenhuma doação encontrada"
-            description="Não há registros de doações que correspondam aos filtros selecionados."
-        />
+            :description="$hasFilters ? 'Não há registros de doações que correspondam aos filtros selecionados.' : 'As doações registradas nas suas campanhas aparecerão aqui.'"
+        >
+            @if ($hasFilters)
+                <x-button :href="route('management.donations.index')" variant="outline" size="sm">
+                    Limpar filtros
+                </x-button>
+            @endif
+        </x-empty-state>
     @else
         <x-table>
             <x-slot:head>
@@ -131,7 +148,7 @@
                         </time>
                     </td>
                     <td>
-                        <x-badge :variant="$donation->status->badgeVariant()">
+                        <x-badge :variant="$donation->status->badgeVariant()" :dot="true">
                             {{ $donation->status->label() }}
                         </x-badge>
                         @if ($donation->received_at && $donation->receiver)
@@ -141,7 +158,7 @@
                         @endif
                     </td>
                     <td>
-                        <div class="page-actions">
+                        <div class="table-actions">
                             <x-button :href="$detailUrl" variant="outline" size="sm">
                                 Detalhes
                             </x-button>
@@ -151,7 +168,8 @@
                                     @csrf
                                     @method('PATCH')
                                     <x-button type="submit" variant="primary" size="sm">
-                                        Confirmar recebimento
+                                        <x-icon name="check" />
+                                        <span>Confirmar</span>
                                     </x-button>
                                 </form>
                             @endcan
