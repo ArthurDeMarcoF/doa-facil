@@ -27,20 +27,11 @@ class DemoSeeder extends Seeder
 
     private function seedDemo(): void
     {
-        $this->demoUser(UserRole::Admin, 'Administrador de demonstração');
-        $representative = $this->demoUser(UserRole::Institution, 'Representante de demonstração');
-        $donor = $this->demoUser(UserRole::Donor, 'Doador de demonstração');
+        $this->demoUser(UserRole::Admin, 'Helena Ribeiro', 'Administrador de demonstração');
+        $representative = $this->demoUser(UserRole::Institution, 'Mariana Duarte', 'Representante de demonstração');
+        $donor = $this->demoUser(UserRole::Donor, 'Rafael Nunes', 'Doador de demonstração');
 
-        $institution = Institution::firstOrCreate(
-            ['email' => 'contato@instituto-exemplo.test'],
-            [
-                'name' => 'Instituto Comunitário Exemplo',
-                'description' => 'Instituição fictícia voltada à arrecadação de alimentos para famílias da comunidade.',
-                'phone' => '(49) 0000-0000',
-                'city' => 'Joaçaba',
-                'state' => 'SC',
-            ],
-        );
+        $institution = $this->demoInstitution();
 
         $institution->representatives()->syncWithoutDetaching([$representative->id]);
 
@@ -74,7 +65,47 @@ class DemoSeeder extends Seeder
         }
     }
 
-    private function demoUser(UserRole $role, string $name): User
+    private function demoInstitution(): Institution
+    {
+        $email = 'contato@caminhosdovale.test';
+        $name = 'Associação Comunitária Caminhos do Vale';
+        $description = 'A associação organiza a arrecadação de alimentos e distribui cestas básicas a famílias de Joaçaba.';
+        $phone = '(49) 3000-0142';
+
+        $legacy = Institution::query()->where('email', 'contato@instituto-exemplo.test')->oldest('id')->first();
+
+        if ($legacy === null) {
+            return Institution::firstOrCreate(['email' => $email], [
+                'name' => $name,
+                'description' => $description,
+                'phone' => $phone,
+                'city' => 'Joaçaba',
+                'state' => 'SC',
+            ]);
+        }
+
+        if (! Institution::query()->where('email', $email)->exists()) {
+            $legacy->email = $email;
+        }
+
+        if ($legacy->name === 'Instituto Comunitário Exemplo') {
+            $legacy->name = $name;
+        }
+
+        if ($legacy->description === 'Instituição fictícia voltada à arrecadação de alimentos para famílias da comunidade.') {
+            $legacy->description = $description;
+        }
+
+        if ($legacy->phone === '(49) 0000-0000') {
+            $legacy->phone = $phone;
+        }
+
+        $legacy->save();
+
+        return $legacy;
+    }
+
+    private function demoUser(UserRole $role, string $name, string $legacyName): User
     {
         $email = $role->value.'@doafacil.test';
         $user = User::firstOrCreate(
@@ -84,6 +115,10 @@ class DemoSeeder extends Seeder
 
         if ($user->role !== $role) {
             throw new LogicException("O usuário de demonstração {$email} já existe com outro perfil.");
+        }
+
+        if ($user->name === $legacyName) {
+            $user->update(['name' => $name]);
         }
 
         return $user;
