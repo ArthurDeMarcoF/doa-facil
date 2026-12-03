@@ -5,6 +5,7 @@ use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\DonationController;
 use App\Http\Controllers\InstitutionController;
 use App\Http\Controllers\InstitutionRepresentativeController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicCampaignController;
 use App\Http\Controllers\UserController;
 use App\Models\Campaign;
@@ -39,6 +40,13 @@ Route::middleware(['auth', 'cache.headers:no_store'])->group(function (): void {
     Route::get('/painel', fn (Request $request) => to_route('dashboard.'.$request->user()->role->value))
         ->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/perfil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/perfil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/perfil/senha', [ProfileController::class, 'updatePassword'])
+        ->middleware('throttle:6,1')
+        ->name('profile.password');
+    Route::view('/preferencias', 'account.preferences')->name('preferences');
 
     Route::view('/admin', 'dashboard', ['title' => 'Painel do administrador'])
         ->middleware('role:admin')->name('dashboard.admin');
