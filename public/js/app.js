@@ -176,7 +176,9 @@ const initCustomSelects = () => {
         panel.setAttribute('role', 'listbox');
         panel.setAttribute('tabindex', '-1');
         panel.hidden = true;
-        document.body.appendChild(panel);
+
+        const dialogHost = select.closest('dialog');
+        (dialogHost || document.body).appendChild(panel);
 
         // Connect existing <label> to custom trigger and listbox
         let labelEl = null;
@@ -587,6 +589,7 @@ const initCustomSelects = () => {
 
             if (key === 'Escape') {
                 event.preventDefault();
+                event.stopPropagation();
                 instance.close(true);
 
                 return;
@@ -711,7 +714,13 @@ const initCustomSelects = () => {
             const optionsChanged = mutations.some((mutation) => mutation.type === 'childList');
 
             if (optionsChanged) {
-                buildOptions();
+                if (dialogHost) {
+            dialogHost.addEventListener('close', () => {
+                instance.close(false);
+            });
+        }
+
+        buildOptions();
             } else {
                 syncAttributes();
             }
@@ -723,6 +732,12 @@ const initCustomSelects = () => {
             childList: true,
             subtree: true,
         });
+
+        if (dialogHost) {
+            dialogHost.addEventListener('close', () => {
+                instance.close(false);
+            });
+        }
 
         buildOptions();
     });
@@ -2031,6 +2046,279 @@ const initLightboxes = () => {
     });
 };
 
+const initUserEditModal = () => {
+    const dialog = document.querySelector('[data-user-edit-modal]');
+
+    if (!dialog) {
+        return;
+    }
+
+    const form = dialog.querySelector('[data-user-edit-form]');
+    const avatarEl = dialog.querySelector('[data-modal-avatar]');
+    const nameEl = dialog.querySelector('[data-modal-name]');
+    const emailEl = dialog.querySelector('[data-modal-email]');
+    const userIdInput = dialog.querySelector('[data-modal-user-id]');
+    const selfNotice = dialog.querySelector('[data-modal-self-notice]');
+    const roleSelect = dialog.querySelector('[data-modal-role]');
+    const institutionsGroup = dialog.querySelector('[data-modal-institutions-group]');
+    const institutionSearch = dialog.querySelector('[data-modal-institution-search]');
+    const institutionItems = Array.from(dialog.querySelectorAll('[data-institution-item]'));
+    const institutionCheckboxes = Array.from(dialog.querySelectorAll('[data-modal-institution-checkbox]'));
+    const activeHidden = dialog.querySelector('[data-modal-active-hidden]');
+    const activeCheckbox = dialog.querySelector('[data-modal-active]');
+    const activeStateEl = dialog.querySelector('[data-modal-active-state]');
+    const activeHelpEl = dialog.querySelector('[data-modal-active-help]');
+    const submitBtn = dialog.querySelector('[data-modal-submit]');
+    const closeBtns = Array.from(dialog.querySelectorAll('[data-modal-close]'));
+    const serverErrors = Array.from(dialog.querySelectorAll('[data-modal-server-error]'));
+    const triggerRows = Array.from(document.querySelectorAll('[data-user-edit-trigger]'));
+
+    if (!form || !roleSelect || !activeCheckbox || !activeHidden || !submitBtn) {
+        return;
+    }
+
+    let lastTrigger = null;
+    let pointerStartedOnBackdrop = false;
+
+    const renderAvatar = (url, initials, name) => {
+        if (!avatarEl) {
+            return;
+        }
+
+        avatarEl.innerHTML = '';
+
+        if (url) {
+            const img = document.createElement('img');
+            img.className = 'avatar-img';
+            img.src = url;
+            img.alt = `Foto de perfil de ${name}`;
+            avatarEl.classList.add('has-image');
+            avatarEl.appendChild(img);
+        } else {
+            const span = document.createElement('span');
+            span.className = 'avatar-initials';
+            span.setAttribute('aria-hidden', 'true');
+            span.textContent = initials || '?';
+            avatarEl.classList.remove('has-image');
+            avatarEl.appendChild(span);
+        }
+    };
+
+    const syncInstitutionsVisibility = () => {
+        if (!institutionsGroup) {
+            return;
+        }
+
+        institutionsGroup.hidden = roleSelect.value !== 'institution';
+    };
+
+    const syncActiveLabel = () => {
+        const isActive = activeCheckbox.checked;
+
+        if (activeStateEl) {
+            activeStateEl.textContent = isActive ? 'Ativo' : 'Inativo';
+        }
+
+        if (activeHelpEl) {
+            activeHelpEl.textContent = isActive
+                ? 'Usuários ativos podem acessar a plataforma normalmente.'
+                : 'Usuários inativos não conseguem entrar na plataforma.';
+        }
+    };
+
+    const filterInstitutions = (query) => {
+        const term = normalizeSearchText(query);
+
+        institutionItems.forEach((item) => {
+            const haystack = normalizeSearchText(item.dataset.searchText || item.textContent);
+            item.hidden = term !== '' && !haystack.includes(term);
+        });
+    };
+
+    const focusInitialElement = (isSelf) => {
+        if (!isSelf) {
+            const customTrigger = roleSelect.closest('.custom-select')?.querySelector('.custom-select-trigger');
+
+            if (customTrigger && !customTrigger.disabled) {
+                customTrigger.focus();
+
+                return;
+            }
+
+            if (!roleSelect.disabled) {
+                roleSelect.focus();
+
+                return;
+            }
+        }
+
+        const cancelBtn = dialog.querySelector('.modal-footer [data-modal-close]') || closeBtns[0];
+
+        if (cancelBtn) {
+            cancelBtn.focus();
+        }
+    };
+
+    const openForRow = (row, { useOldValues = false, preserveErrors = false } = {}) => {
+        const userId = row.dataset.userId || '';
+        const name = row.dataset.userName || 'Usuário';
+        const email = row.dataset.userEmail || '';
+        const avatarUrl = row.dataset.userAvatarUrl || '';
+        const initials = row.dataset.userInitials || '?';
+        const isSelf = row.dataset.userIsSelf === 'true';
+
+        lastTrigger = row;
+        form.action = row.dataset.userUpdateUrl || '';
+
+        if (userIdInput) {
+            userIdInput.value = userId;
+        }
+
+        if (nameEl) {
+            nameEl.textContent = name;
+        }
+
+        if (emailEl) {
+            emailEl.textContent = email;
+        }
+
+        renderAvatar(avatarUrl, initials, name);
+
+        serverErrors.forEach((errorEl) => {
+            errorEl.hidden = !preserveErrors;
+        });
+
+        if (!preserveErrors) {
+            roleSelect.removeAttribute('aria-invalid');
+        }
+
+        let targetRole = row.dataset.userRole || 'donor';
+
+        if (useOldValues && dialog.dataset.oldRole) {
+            const validRoles = Array.from(roleSelect.options).map((opt) => opt.value);
+
+            if (validRoles.includes(dialog.dataset.oldRole)) {
+                targetRole = dialog.dataset.oldRole;
+            }
+        }
+
+        const targetActive = useOldValues && dialog.dataset.oldActive !== ''
+            ? dialog.dataset.oldActive === '1'
+            : row.dataset.userActive === '1';
+
+        const rawInstitutions = useOldValues
+            ? (dialog.dataset.oldInstitutions || '')
+            : (row.dataset.userInstitutions || '');
+        const selectedInstitutions = new Set(
+            rawInstitutions
+                .split(',')
+                .map((id) => id.trim())
+                .filter(Boolean),
+        );
+
+        roleSelect.value = targetRole;
+        activeCheckbox.checked = targetActive;
+
+        institutionCheckboxes.forEach((checkbox) => {
+            checkbox.checked = selectedInstitutions.has(checkbox.value);
+        });
+
+        if (institutionSearch) {
+            institutionSearch.value = '';
+            filterInstitutions('');
+        }
+
+        syncInstitutionsVisibility();
+        syncActiveLabel();
+
+        if (selfNotice) {
+            selfNotice.hidden = !isSelf;
+        }
+
+        roleSelect.disabled = isSelf;
+        institutionCheckboxes.forEach((checkbox) => {
+            checkbox.disabled = isSelf;
+        });
+
+        if (institutionSearch) {
+            institutionSearch.disabled = isSelf;
+        }
+
+        activeCheckbox.disabled = isSelf;
+        activeHidden.disabled = isSelf;
+        submitBtn.disabled = isSelf;
+
+        if (!dialog.open) {
+            dialog.showModal();
+        }
+
+        requestAnimationFrame(() => {
+            focusInitialElement(isSelf);
+        });
+    };
+
+    roleSelect.addEventListener('change', syncInstitutionsVisibility);
+    activeCheckbox.addEventListener('change', syncActiveLabel);
+
+    if (institutionSearch) {
+        institutionSearch.addEventListener('input', () => {
+            filterInstitutions(institutionSearch.value);
+        });
+    }
+
+    closeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            dialog.close();
+        });
+    });
+
+    dialog.addEventListener('pointerdown', (event) => {
+        pointerStartedOnBackdrop = event.target === dialog;
+    });
+
+    dialog.addEventListener('click', (event) => {
+        if (pointerStartedOnBackdrop && event.target === dialog) {
+            dialog.close();
+        }
+
+        pointerStartedOnBackdrop = false;
+    });
+
+    dialog.addEventListener('close', () => {
+        if (lastTrigger && typeof lastTrigger.focus === 'function') {
+            lastTrigger.focus();
+        }
+    });
+
+    triggerRows.forEach((row) => {
+        row.addEventListener('click', (event) => {
+            if (event.target.closest('a, button, input, select, textarea, label')) {
+                return;
+            }
+
+            openForRow(row);
+        });
+
+        row.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                openForRow(row);
+            }
+        });
+    });
+
+    const reopenUserId = dialog.dataset.reopenUserId;
+
+    if (reopenUserId) {
+        const targetRow = triggerRows.find((row) => row.dataset.userId === reopenUserId);
+
+        if (targetRow) {
+            delete dialog.dataset.reopenUserId;
+            openForRow(targetRow, { useOldValues: true, preserveErrors: true });
+        }
+    }
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     syncThemeControls(readTheme());
     initCustomSelects();
@@ -2039,6 +2327,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCampaignCoverUploader();
     initCampaignGalleryManager();
     initLightboxes();
+    initUserEditModal();
 
     const setupToggle = (buttonSelector, targetId) => {
         const button = document.querySelector(buttonSelector);

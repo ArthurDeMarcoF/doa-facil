@@ -96,7 +96,6 @@
                     <th scope="col">Quantidade</th>
                     <th scope="col">Data de registro</th>
                     <th scope="col">Situação</th>
-                    <th scope="col">Ações</th>
                 </tr>
             </x-slot:head>
 
@@ -127,23 +126,6 @@
                         <x-badge :variant="$donation->status->badgeVariant()" :dot="true">
                             {{ $donation->status->label() }}
                         </x-badge>
-                    </td>
-                    <td>
-                        <div class="table-actions">
-                            <x-button :href="$detailUrl" variant="outline" size="sm">
-                                Detalhes
-                            </x-button>
-
-                            @can('cancel', $donation)
-                                <form method="post" action="{{ route('donations.cancel', $donation) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <x-button type="submit" variant="danger" size="sm">
-                                        Cancelar
-                                    </x-button>
-                                </form>
-                            @endcan
-                        </div>
                     </td>
                 </tr>
             @endforeach

@@ -121,7 +121,6 @@
                     <th scope="col">Quantidade</th>
                     <th scope="col">Data</th>
                     <th scope="col">Situação</th>
-                    <th scope="col">Ações</th>
                 </tr>
             </x-slot:head>
 
@@ -161,24 +160,6 @@
                                 Por {{ $donation->receiver->name }}
                             </span>
                         @endif
-                    </td>
-                    <td>
-                        <div class="table-actions">
-                            <x-button :href="$detailUrl" variant="outline" size="sm">
-                                Detalhes
-                            </x-button>
-
-                            @can('confirmReceipt', $donation)
-                                <form method="post" action="{{ route('management.donations.confirm', $donation) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <x-button type="submit" variant="primary" size="sm">
-                                        <x-icon name="check" />
-                                        <span>Confirmar</span>
-                                    </x-button>
-                                </form>
-                            @endcan
-                        </div>
                     </td>
                 </tr>
             @endforeach
