@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "doafacil/doafacil",
     "type": "project",
-    "description": "Plataforma de campanhas sociais e doações para um MVP acadêmico da UNOESC.",
+    "description": "Plataforma de campanhas solidárias e gestão de doações.",
     "require": {
         "php": "~8.4.0",
         "laravel/framework": "^13.17"

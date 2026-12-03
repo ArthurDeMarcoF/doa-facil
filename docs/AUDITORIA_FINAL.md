@@ -1,9 +1,8 @@
-# Auditoria final do DoaFácil
+# Relatório de auditoria técnica do DoaFácil
 
-**Data** 29/11/2026  
-**Ambiente** Docker Compose local, com PHP 8.4.28, Laravel 13.44.1, MySQL 8.4.13 e Nginx 1.30. As verificações HTTP foram feitas em `http://localhost:8080`. Os dados fictícios criados para o teste foram removidos ao término.
+A auditoria de 29/11/2026 avaliou os fluxos de cadastro, autenticação, gestão de campanhas, registro e confirmação de doações. Os testes ocorreram em Docker Compose local, com PHP 8.4.28, Laravel 13.44.1, MySQL 8.4.13 e Nginx 1.30. As verificações HTTP usaram `http://localhost:8080`. Os dados fictícios criados para esses testes foram removidos ao término.
 
-## Situação dos requisitos
+## Cobertura dos requisitos
 
 | Requisito | Situação | Evidência |
 | --- | --- | --- |
@@ -40,7 +39,7 @@
 | 9. Usuário tenta acesso sem autorização | Outro doador recebeu HTTP 403 no detalhe e na gestão de campanhas. O representante recebeu HTTP 403 na edição da instituição sem vínculo. |
 | 10. Doador tenta contribuir em campanha encerrada | O envio e o detalhe público retornaram HTTP 404. O recebimento já registrado foi preservado. |
 
-Outras verificações concluídas
+### Verificações complementares
 
 - **Validação HTTP** · Login sem CSRF retornou 419. A sexta tentativa inválida no mesmo e-mail e IP retornou 429. O backend rejeitou data final anterior à inicial, arquivo inválido com extensão PHP, imagem acima de 2 MB ou de 4096 px por lado, quantidade zero, unidade fora da lista e preenchimento indevido de `received_by`.
 - **Banco e ambiente** · `docker compose config --quiet` e `nginx -t` passaram. As sete migrations aparecem como executadas. O MySQL rejeitou, em transação revertida, vínculo duplicado e exclusão de campanha e doador referenciados por doação. Após o reinício, o MySQL conservou a doação e o volume do Laravel conservou a imagem e a sessão.
@@ -49,7 +48,14 @@ Outras verificações concluídas
 - **Preparação HTTPS** · Requisições simuladas no kernel do Laravel confirmaram o reconhecimento do esquema e IP encaminhados pelo proxy cadastrado, a rejeição desses cabeçalhos de um endereço fora da lista e o descarte do host encaminhado. O cookie de sessão apresentou `Secure`, `HttpOnly` e `SameSite=Lax` com a configuração de produção testada.
 - **Dependências** · `composer audit --locked --no-interaction` retornou sem avisos de vulnerabilidade para as dependências do lockfile no momento da auditoria.
 
-## Problemas e correções
+### Páginas de erro em 02/12/2026
+
+- `php artisan view:cache` e `php artisan view:clear` passaram no contêiner da aplicação.
+- No navegador Orca, `/pagina-inexistente` retornou HTTP 404. Com uma sessão de doador, `/usuarios` retornou HTTP 403. As duas páginas exibiram a mensagem correspondente e o link **Voltar ao início**. A ativação do link pelo teclado na página 404 abriu o portal.
+- Uma verificação isolada do Laravel renderizou as páginas 419, 429, 500 e 503 com o MySQL inacessível e sem sessão vinculada à requisição. As respostas 429 e 503 preservaram o cabeçalho `Retry-After`, quando enviado pela exceção.
+- As seis páginas reutilizam os estilos da tela offline e os componentes Blade de ícone e botão em um layout próprio. O layout dispensa navegação autenticada, mensagens da sessão e consultas ao banco.
+
+## Achados e correções
 
 | Problema encontrado | Correção realizada |
 | --- | --- |
@@ -60,13 +66,14 @@ Outras verificações concluídas
 | A confirmação e o cancelamento repetiam regras de autorização. O detalhe carregava dados pessoais antes da policy. | O fluxo reaproveita as policies, autoriza o detalhe antes de carregar os dados pessoais e elimina a consulta de elegibilidade repetida na view e a carga de recebedor que a listagem do doador dispensava. |
 | A alteração de situação do usuário podia interpretar um valor inválido como desativação. Imagens pequenas em bytes ainda podiam declarar dimensões muito grandes. | A situação passa por validação booleana. O upload combina limite de bytes, extensão, tipo de imagem e dimensões, com armazenamento fora da raiz pública. |
 | O ambiente local não explicitava o tratamento de cookies seguros e proxies para TLS terminado externamente. | O cookie de sessão assume `Secure` quando `APP_URL` é HTTPS, salvo ajuste explícito. O Laravel aceita cabeçalhos encaminhados apenas dos IPs cadastrados em `APP_TRUSTED_PROXIES`. |
+| Alterações simultâneas de permissões exigiam coordenação para preservar o acesso administrativo. | O código atual bloqueia em transação as contas do administrador solicitante e do usuário alterado, revalida a permissão e impede que o administrador desative a própria conta ou remova o próprio perfil. |
 
-## Pendências e limitações do MVP
+## Limites operacionais e validações pendentes
 
-- **Parcialmente implementado** · A comunicação HTTPS e a compatibilidade fora das combinações verificadas permanecem pendentes. Instalar o app pelo menu do navegador, abrir em modo independente e repetir os testes em iOS, Android e outros navegadores são validações manuais.
-- **Não implementado por escopo** · Registro e sincronização offline de doações, pagamentos e PIX. A indisponibilidade de conexão exibe um aviso. O MVP registra a intenção de contribuição física e a confirmação de entrega pela instituição.
-- A proteção do último administrador ativo é verificada antes da atualização. Alterações concorrentes entre administradores ainda precisam de serialização e teste específico.
-- O ensaio usou dados fictícios e um ambiente local. Testes de carga, recuperação de backup, acessibilidade com tecnologias assistivas e operação com certificado real ficam pendentes.
+- A instalação pelo menu do navegador, a abertura em modo independente e a cobertura em iOS, Android e outros navegadores ainda precisam de validação manual.
+- A aplicação cobre o registro online de contribuições físicas e a confirmação da entrega pela instituição. Pagamentos, Pix e sincronização de doações offline estão fora do escopo atual. A navegação sem conexão apresenta um aviso.
+- A proteção contra alterações simultâneas de permissões foi identificada na revisão de código. O cenário concorrente ainda precisa de um teste específico.
+- Testes de carga, recuperação de backup, acessibilidade com tecnologias assistivas e implantação HTTPS com domínio e certificado válidos ficam pendentes.
 
 ## Roteiro de testes manuais
 
@@ -74,9 +81,9 @@ Outras verificações concluídas
 2. Entre como administrador. Crie uma instituição em **Instituições** e vincule a conta de representante. Entre como representante, publique uma campanha da instituição com data atual e PNG válido e consulte a campanha em uma janela anônima.
 3. Na janela anônima, selecione **Registrar doação** e crie uma conta de doador. Ao retornar à campanha, registre uma contribuição. Confirme a situação Pendente antes de registrar o recebimento no painel do representante. Em **Minhas doações**, confira a situação Recebida e o detalhe.
 4. Em outra conta de doador, abra o endereço do detalhe da contribuição. Confira a recusa. Encerre a campanha no painel do representante e confirme que desapareceu da consulta pública.
-5. Em um navegador compatível, abra o portal em `localhost` ou HTTPS e escolha **Instalar DoaFácil** quando o botão estiver disponível ou use a opção de instalação do navegador. Reabra o app, consulte a campanha e o histórico, desative a rede e tente navegar. Confira o aviso offline e inspecione a lista de recursos no Cache Storage. [Instalação de apps web no Chrome](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app)
+5. Em um navegador compatível, abra o portal em `localhost` ou HTTPS e use a opção de instalação do navegador. Reabra o app, consulte a campanha e o histórico, desative a rede e tente navegar. Confira o aviso offline e inspecione a lista de recursos no Cache Storage. [Instalação de apps web no Chrome](https://support.google.com/chrome/answer/9658361?hl=pt-BR)
 
-### Implantação eventual em HTTPS
+## Implantação em HTTPS
 
 Use um domínio com certificado válido e termine TLS no proxy reverso ou no servidor web. Faça o redirecionamento de HTTP para HTTPS nesse ponto. Mantenha PHP-FPM e MySQL sem portas públicas e restrinja o acesso ao backend ao proxy. Use credenciais próprias, uma chave da aplicação gerada no ambiente e um banco de produção que não contenha as contas de demonstração.
 

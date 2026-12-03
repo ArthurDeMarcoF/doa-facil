@@ -1,17 +1,26 @@
 # DoaFácil
 
-O DoaFácil é um MVP acadêmico da UNOESC para divulgação de campanhas sociais e gerenciamento de doações. O projeto inclui o ambiente local, uma página inicial em Blade, a base PWA e a modelagem relacional de usuários, instituições, campanhas e doações.
+O DoaFácil conecta doadores a campanhas de arrecadação de instituições da comunidade. As instituições divulgam os itens de que precisam e confirmam as entregas. Os doadores pesquisam campanhas abertas, registram contribuições de itens e acompanham o recebimento pela plataforma.
 
-## Requisitos
+O portal público permite buscar campanhas vigentes por título ou necessidade e filtrar os resultados por instituição ou cidade. Cada campanha apresenta os itens solicitados, o período de arrecadação e o contato da instituição.
 
-- Docker com Docker Compose e suporte a contêineres Linux.
-- Git para trabalhar com o repositório.
+## Recursos por perfil
 
-O ambiente usa PHP 8.4 com Laravel 13, Nginx 1.30 e MySQL 8.4 LTS. O Composer roda no contêiner PHP, e o Nginx serve o CSS e o JavaScript diretamente.
+| Perfil | Recursos |
+| --- | --- |
+| Administrador | Cadastra instituições e representantes, gerencia vínculos e permissões de usuários e acompanha campanhas e doações de todas as instituições. |
+| Instituição | Atualiza os dados das instituições que representa, publica e gerencia suas campanhas e confirma o recebimento de doações. |
+| Doador | Registra contribuições, consulta o comprovante e o histórico e pode cancelar doações pendentes. |
 
-## Primeira execução
+## Tecnologias
 
-Na raiz do repositório, copie o arquivo de configuração.
+- **Aplicação** · PHP 8.4 e Laravel 13, com interfaces em Blade.
+- **Infraestrutura** · MySQL 8.4 LTS e Nginx 1.30, orquestrados com Docker Compose. O Composer roda no contêiner PHP e o Nginx serve os arquivos estáticos.
+- **PWA** · Manifesto e service worker para instalação em navegadores compatíveis e exibição de um aviso offline quando a navegação perder a conexão. A instalação está disponível em `localhost` ou HTTPS.
+
+## Execução local com Docker
+
+Use Git e Docker com Docker Compose e suporte a contêineres Linux. Na raiz do repositório, copie a configuração local.
 
 ```powershell
 Copy-Item .env.example .env
@@ -26,13 +35,13 @@ docker compose exec app php artisan key:generate
 docker compose exec --user www-data app php artisan migrate
 ```
 
-Abra [http://localhost:8080](http://localhost:8080). A rota [`/up`](http://localhost:8080/up) verifica se o Laravel responde. Para conferir a conexão com o MySQL e o estado das migrações, rode `docker compose exec --user www-data app php artisan migrate:status`.
+Com o ambiente em execução, a rota `/up` verifica se o Laravel responde. Para conferir a conexão com o MySQL e o estado das migrações, rode `docker compose exec --user www-data app php artisan migrate:status`. [Abrir o DoaFácil](http://localhost:8080) · [Verificar a aplicação](http://localhost:8080/up)
 
 Se a porta 8080 estiver ocupada, ajuste `APP_PORT` e `APP_URL` no `.env` antes de subir os serviços. Os valores do `.env.example` são destinados ao desenvolvimento local.
 
-## Dados de demonstração
+### Contas de demonstração
 
-Em um ambiente já configurado, atualize o autoload do Composer e aplique as migrações antes de popular o banco.
+Para explorar os três perfis com dados fictícios, mantenha `APP_ENV=local` e execute os comandos abaixo em um ambiente já configurado.
 
 ```sh
 docker compose exec --user www-data app composer dump-autoload
@@ -40,16 +49,41 @@ docker compose exec --user www-data app php artisan migrate
 docker compose exec --user www-data app php artisan db:seed
 ```
 
-Com `APP_ENV=local`, o seeder cria uma instituição, uma campanha e exemplos de doações pendente, recebida e cancelada. As contas são `admin@doafacil.test`, `institution@doafacil.test` e `donor@doafacil.test`, todas com a senha local `DoaFacilDemo!2026`. Uma nova execução preserva os registros de demonstração já existentes.
+O seeder cria uma instituição, uma campanha e exemplos de doações pendentes, recebidas e canceladas. Execuções posteriores reaproveitam os registros de demonstração existentes.
 
-## Autenticação e campanhas públicas
+| Perfil | E-mail |
+| --- | --- |
+| Administrador | `admin@doafacil.test` |
+| Instituição | `institution@doafacil.test` |
+| Doador | `donor@doafacil.test` |
 
-- Use `/login` para entrar com uma conta existente e `/cadastro` para criar uma conta de doador. O login encaminha ao painel do perfil, onde está a opção **Sair**.
-- Na página inicial e em `/campanhas`, visitantes podem pesquisar campanhas abertas e vigentes por título ou necessidade e filtrar por instituição ou cidade. Ao selecionar **Registrar doação**, o visitante entra na conta e retorna à campanha.
+As três contas usam a senha `DoaFacilDemo!2026` e são exclusivas do ambiente local. Entre em `/login` ou crie uma conta de doador em `/cadastro`. O login abre o painel do perfil, com a opção **Sair**. Se você entrar a partir de **Registrar doação**, o portal retorna à campanha selecionada.
 
-## Uso no dia a dia
+### Operação local
 
-- Rode `docker compose up -d` para retomar o ambiente e `docker compose down` para pará-lo.
-- O Docker mantém os dados do MySQL, o armazenamento do Laravel, o cache de inicialização e as dependências do Composer em volumes nomeados. Parar os serviços com `docker compose down` preserva esses dados.
+- Use `docker compose up -d` para iniciar o ambiente e `docker compose down` para pará-lo. Os volumes nomeados preservam os dados do MySQL, o armazenamento do Laravel, o cache de inicialização e as dependências do Composer.
 - O MySQL aplica as credenciais do `.env` na primeira inicialização de um volume vazio. Alterações posteriores de senha precisam ser aplicadas também no banco.
-- Após a instalação do service worker, a página inicial pode ser aberta offline e exibe um aviso para restabelecer a conexão e consultar as campanhas disponíveis. Navegadores compatíveis também podem instalar o DoaFácil a partir de `localhost` ou de uma origem HTTPS.
+
+## Estrutura do repositório
+
+| Diretório | Conteúdo |
+| --- | --- |
+| `app/` | Controladores, modelos, policies e serviços. |
+| `routes/` | Rotas públicas e autenticadas. |
+| `resources/views/` | Páginas, layouts e componentes Blade. |
+| `database/` | Migrações e dados de demonstração. |
+| `public/` | CSS, JavaScript, ícones, manifesto e service worker. |
+| `docker/` | Imagem PHP e configuração do Nginx. |
+| `docs/` | Relatório de auditoria e roteiro de testes manuais. |
+
+## Segurança
+
+- As policies e gates do Laravel controlam o acesso por perfil, vínculo institucional e titularidade do registro.
+- As operações de escrita por formulário usam proteção CSRF. O login tem limites de tentativas por IP e por combinação de e-mail e IP.
+- As senhas são armazenadas em hash. O backend valida dados e uploads, e o service worker armazena apenas recursos públicos previstos para o aviso offline.
+
+O relatório documenta os controles verificados e a configuração de HTTPS. [Auditoria técnica](docs/AUDITORIA_FINAL.md)
+
+## Autor
+
+[Arthur De Marco Faggion](https://github.com/ArthurDeMarcoF)
