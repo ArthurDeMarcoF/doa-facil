@@ -1,32 +1,90 @@
+<div align="center">
+
+<img src="public/icons/icon-192.png" alt="DoaFácil" width="96" height="96">
+
 # DoaFácil
 
-O DoaFácil conecta doadores a campanhas de arrecadação de instituições da comunidade. As instituições divulgam os itens de que precisam e confirmam as entregas. Os doadores pesquisam campanhas abertas, registram contribuições de itens e acompanham o recebimento pela plataforma.
+**Conectando doadores a causas da sua comunidade.**
 
-O portal público permite buscar campanhas vigentes por título ou necessidade e filtrar os resultados por instituição ou cidade. Cada campanha apresenta os itens solicitados, o período de arrecadação e o contato da instituição.
+Plataforma web para divulgação de campanhas solidárias e gestão de doações de itens físicos.
 
-## Recursos por perfil
+![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-ready-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)
 
-| Perfil | Recursos |
-| --- | --- |
-| Administrador | Cadastra instituições e representantes, gerencia vínculos e permissões de usuários e acompanha campanhas e doações de todas as instituições. |
-| Instituição | Atualiza os dados das instituições que representa, publica e gerencia suas campanhas e confirma o recebimento de doações. |
-| Doador | Registra contribuições, consulta o comprovante e o histórico e pode cancelar doações pendentes. |
+[Sobre](#-sobre) •
+[Funcionalidades](#-funcionalidades) •
+[Como executar](#-como-executar) •
+[Contas de acesso](#-contas-de-acesso) •
+[Tecnologias](#%EF%B8%8F-tecnologias) •
+[Segurança](#-segurança) •
+[Autor](#-autor)
 
-## Tecnologias
+</div>
 
-- **Aplicação** · PHP 8.4 e Laravel 13, com interfaces em Blade.
-- **Infraestrutura** · MySQL 8.4 LTS e Nginx 1.30, orquestrados com Docker Compose. O Composer roda no contêiner PHP e o Nginx serve os arquivos estáticos.
-- **PWA** · Manifesto e service worker para instalação em navegadores compatíveis e exibição de um aviso offline quando a navegação perder a conexão. A instalação está disponível em `localhost` ou HTTPS.
+---
 
-## Execução local com Docker
+## 💚 Sobre
 
-Use Git e Docker com Docker Compose e suporte a contêineres Linux. Na raiz do repositório, copie a configuração local.
+O **DoaFácil** aproxima quem quer ajudar de quem precisa. Instituições da comunidade publicam campanhas com os itens de que precisam, e os doadores encontram essas campanhas, registram o que vão doar e acompanham a entrega até a confirmação.
 
-```powershell
+- 🔎 **Encontre uma campanha** — busque por título ou item necessário e filtre por instituição ou cidade.
+- 🎁 **Registre sua doação** — informe o item, a quantidade e a unidade em poucos passos, sem taxas.
+- ✅ **Acompanhe a entrega** — a instituição confirma o recebimento e o status é atualizado no seu painel.
+
+---
+
+## ✨ Funcionalidades
+
+### Por perfil
+
+| Perfil | O que pode fazer |
+| :--- | :--- |
+| 🛡️ **Administrador** | Cadastra instituições e representantes, gerencia perfis, vínculos e situação dos usuários e acompanha campanhas e doações de toda a plataforma. |
+| 🏢 **Instituição** | Atualiza os dados das instituições que representa, publica e edita campanhas com capa e galeria de imagens e confirma o recebimento das doações. |
+| 🙋 **Doador** | Pesquisa campanhas, registra doações, consulta o histórico e cancela doações ainda pendentes. |
+
+### Da plataforma
+
+- 📊 **Painel por perfil** com indicadores, doações recentes e atalhos.
+- 🖼️ **Campanhas com capa e galeria** de até 8 imagens, com visualização em tela cheia.
+- 👤 **Meu perfil** com foto, dados pessoais e troca de senha.
+- 🌗 **Tema claro e escuro**, automático ou escolhido nas preferências.
+- 📱 **Layout responsivo** do celular a monitores largos.
+- 📲 **PWA** instalável, com aviso de conexão quando estiver offline.
+- 🚧 **Páginas de erro personalizadas** (403, 404, 419, 429, 500 e 503).
+
+---
+
+## 🚀 Como executar
+
+### Pré-requisitos
+
+- [Git](https://git-scm.com/)
+- [Docker](https://www.docker.com/) com Docker Compose
+
+### Passo a passo
+
+**1. Clone o repositório e entre na pasta**
+
+```sh
+git clone https://github.com/ArthurDeMarcoF/doa-facil.git
+cd doa-facil
+```
+
+**2. Crie o arquivo de configuração**
+
+```sh
+# Linux, macOS ou Git Bash
+cp .env.example .env
+
+# Windows PowerShell
 Copy-Item .env.example .env
 ```
 
-No Bash, use `cp .env.example .env`. Em seguida, execute os comandos abaixo.
+**3. Suba o ambiente e prepare a aplicação**
 
 ```sh
 docker compose up -d --build
@@ -35,57 +93,110 @@ docker compose exec app php artisan key:generate
 docker compose exec --user www-data app php artisan migrate
 ```
 
-Com o ambiente em execução, a rota `/up` verifica se o Laravel responde. Para conferir a conexão com o MySQL e o estado das migrações, rode `docker compose exec --user www-data app php artisan migrate:status`. [Abrir o DoaFácil](http://localhost:8080) · [Verificar a aplicação](http://localhost:8080/up)
-
-Se a porta 8080 estiver ocupada, ajuste `APP_PORT` e `APP_URL` no `.env` antes de subir os serviços. Os valores do `.env.example` são destinados ao desenvolvimento local.
-
-### Contas de acesso
-
-Depois de subir o ambiente e rodar o seeder (comandos abaixo), entre em [http://localhost:8080/login](http://localhost:8080/login) com uma das contas:
-
-| Perfil | Nome | E-mail | Senha | O que dá para fazer |
-| --- | --- | --- | --- | --- |
-| Administrador | Helena Ribeiro | `admin@doafacil.test` | `DoaFacilDemo!2026` | Gerenciar instituições, usuários e representantes, e acompanhar todas as campanhas e doações. |
-| Instituição | Mariana Duarte | `institution@doafacil.test` | `DoaFacilDemo!2026` | Publicar e editar campanhas da Associação Comunitária Caminhos do Vale e confirmar o recebimento das doações. |
-| Doador | Rafael Nunes | `donor@doafacil.test` | `DoaFacilDemo!2026` | Pesquisar campanhas, registrar doações e acompanhar o status de cada uma. |
-
-Também é possível criar uma nova conta de doador em `/cadastro`.
-
-Para criar esses dados, mantenha `APP_ENV=local` e execute os comandos abaixo em um ambiente já configurado.
+**4. Popule o banco com os dados iniciais**
 
 ```sh
-docker compose exec --user www-data app composer dump-autoload
-docker compose exec --user www-data app php artisan migrate
 docker compose exec --user www-data app php artisan db:seed
 ```
 
-O seeder cria as três contas, uma instituição, uma campanha e exemplos de doações pendentes, recebidas e canceladas. Execuções posteriores reaproveitam os registros existentes. As contas são exclusivas do ambiente local. O login abre o painel do perfil, com a opção **Sair** no menu da conta. Se você entrar a partir de **Registrar doação**, o portal retorna à campanha selecionada.
+> [!NOTE]
+> O seeder cria as contas de acesso, uma instituição, uma campanha e exemplos de doações pendentes, recebidas e canceladas. Ele pode ser executado novamente sem duplicar registros. Mantenha `APP_ENV=local` no `.env`.
 
-### Operação local
+**5. Acesse**
 
-- Use `docker compose up -d` para iniciar o ambiente e `docker compose down` para pará-lo. Os volumes nomeados preservam os dados do MySQL, o armazenamento do Laravel, o cache de inicialização e as dependências do Composer.
-- O MySQL aplica as credenciais do `.env` na primeira inicialização de um volume vazio. Alterações posteriores de senha precisam ser aplicadas também no banco.
+| Endereço | Descrição |
+| :--- | :--- |
+| [http://localhost:8080](http://localhost:8080) | Página inicial |
+| [http://localhost:8080/login](http://localhost:8080/login) | Login |
+| [http://localhost:8080/up](http://localhost:8080/up) | Verificação de saúde da aplicação |
 
-## Estrutura do repositório
+> [!TIP]
+> Se a porta `8080` estiver ocupada, altere `APP_PORT` e `APP_URL` no `.env` antes de subir os serviços.
 
-| Diretório | Conteúdo |
-| --- | --- |
-| `app/` | Controladores, modelos, policies e serviços. |
-| `routes/` | Rotas públicas e autenticadas. |
-| `resources/views/` | Páginas, layouts e componentes Blade. |
-| `database/` | Migrações e dados de demonstração. |
-| `public/` | CSS, JavaScript, ícones, manifesto e service worker. |
-| `docker/` | Imagem PHP e configuração do Nginx. |
-| `docs/` | Relatório de auditoria e roteiro de testes manuais. |
+<details>
+<summary><strong>Comandos úteis</strong></summary>
 
-## Segurança
+<br>
 
-- As policies e gates do Laravel controlam o acesso por perfil, vínculo institucional e titularidade do registro.
-- As operações de escrita por formulário usam proteção CSRF. O login tem limites de tentativas por IP e por combinação de e-mail e IP.
-- As senhas são armazenadas em hash. O backend valida dados e uploads, e o service worker armazena apenas recursos públicos previstos para o aviso offline.
+| Ação | Comando |
+| :--- | :--- |
+| Iniciar o ambiente | `docker compose up -d` |
+| Parar o ambiente | `docker compose down` |
+| Ver o estado das migrações | `docker compose exec --user www-data app php artisan migrate:status` |
+| Ver os logs | `docker compose logs -f app` |
 
-O relatório documenta os controles verificados e a configuração de HTTPS. [Auditoria técnica](docs/AUDITORIA_FINAL.md)
+Os volumes do Docker preservam os dados do MySQL, os arquivos enviados e as dependências do Composer entre reinicializações. O MySQL aplica as credenciais do `.env` apenas na primeira inicialização de um volume vazio.
 
-## Autor
+</details>
 
-[Arthur De Marco Faggion](https://github.com/ArthurDeMarcoF)
+---
+
+## 🔑 Contas de acesso
+
+Depois de rodar o seeder, entre em [http://localhost:8080/login](http://localhost:8080/login) com uma das contas abaixo.
+
+| Perfil | Nome | E-mail | Senha |
+| :--- | :--- | :--- | :--- |
+| 🛡️ Administrador | Helena Ribeiro | `admin@doafacil.test` | `DoaFacilDemo!2026` |
+| 🏢 Instituição | Mariana Duarte | `institution@doafacil.test` | `DoaFacilDemo!2026` |
+| 🙋 Doador | Rafael Nunes | `donor@doafacil.test` | `DoaFacilDemo!2026` |
+
+A conta de instituição representa a **Associação Comunitária Caminhos do Vale**. Também é possível criar uma nova conta de doador em [`/cadastro`](http://localhost:8080/cadastro).
+
+> [!IMPORTANT]
+> Essas credenciais são destinadas apenas ao ambiente local.
+
+---
+
+## 🛠️ Tecnologias
+
+| Camada | Tecnologia |
+| :--- | :--- |
+| Back-end | PHP 8.4 e Laravel 13 |
+| Front-end | Blade, CSS e JavaScript sem frameworks adicionais |
+| Banco de dados | MySQL 8.4 LTS |
+| Servidor web | Nginx 1.30 |
+| Infraestrutura | Docker Compose |
+| PWA | Manifesto e service worker |
+
+### Estrutura do projeto
+
+```text
+doa-facil/
+├── app/                 # Controllers, models, policies e serviços
+├── database/            # Migrations e seeders
+├── docker/              # Imagem PHP e configuração do Nginx
+├── docs/                # Relatório de auditoria técnica
+├── public/              # CSS, JavaScript, ícones, manifesto e service worker
+├── resources/views/     # Páginas, layouts e componentes Blade
+└── routes/              # Rotas públicas e autenticadas
+```
+
+---
+
+## 🔒 Segurança
+
+- **Controle de acesso** por policies e gates do Laravel, considerando perfil, vínculo com a instituição e dono do registro.
+- **Proteção CSRF** em todos os formulários.
+- **Limite de tentativas** no login, no cadastro e na troca de senha.
+- **Senhas com hash** e validação de dados no servidor.
+- **Imagens em armazenamento privado**, com validação de tipo, tamanho e dimensões, entregues apenas a quem tem permissão.
+
+Os controles verificados estão detalhados na [auditoria técnica](docs/AUDITORIA_FINAL.md).
+
+---
+
+## 👤 Autor
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/ArthurDeMarcoF">
+        <img src="https://github.com/ArthurDeMarcoF.png" width="100" alt="Arthur De Marco Faggion"><br>
+        <sub><b>Arthur De Marco Faggion</b></sub>
+      </a>
+    </td>
+  </tr>
+</table>
+
+[![GitHub](https://img.shields.io/badge/GitHub-ArthurDeMarcoF-181717?style=flat-square&logo=github)](https://github.com/ArthurDeMarcoF)
