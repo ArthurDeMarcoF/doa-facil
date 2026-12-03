@@ -32,7 +32,7 @@ Route::middleware(['guest', 'cache.headers:no_store'])->group(function (): void 
     Route::view('/login', 'auth.login')->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::view('/cadastro', 'auth.register')->name('register');
-    Route::post('/cadastro', [AuthController::class, 'register']);
+    Route::post('/cadastro', [AuthController::class, 'register'])->middleware('throttle:10,1,registration:');
 });
 
 Route::middleware(['auth', 'cache.headers:no_store'])->group(function (): void {

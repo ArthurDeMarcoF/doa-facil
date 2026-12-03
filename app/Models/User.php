@@ -35,7 +35,9 @@ class User extends Authenticatable
     public function representsInstitution(int $institutionId): bool
     {
         return $this->hasRole(UserRole::Institution)
-            && $this->institutions()->whereKey($institutionId)->exists();
+            && ($this->relationLoaded('institutions')
+                ? $this->institutions->contains($institutionId)
+                : $this->institutions()->whereKey($institutionId)->exists());
     }
 
     public function institutions(): BelongsToMany

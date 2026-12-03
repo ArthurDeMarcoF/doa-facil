@@ -26,14 +26,23 @@ class CampaignController extends Controller
         $filters = $request->validate([
             'title' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', Rule::enum(CampaignStatus::class)],
-        ] + ($isAdmin ? ['institution_id' => ['nullable', 'integer', 'min:1']] : []));
+        ] + ($isAdmin ? ['institution_id' => ['nullable', 'integer', 'min:1']] : []), [
+            'title.string' => 'Informe um título válido para a busca.',
+            'title.max' => 'O título da busca deve ter no máximo 255 caracteres.',
+            'status.enum' => 'Selecione uma situação válida.',
+            'institution_id.integer' => 'Selecione uma instituição válida.',
+            'institution_id.min' => 'Selecione uma instituição válida.',
+        ]);
 
         $institutions = $this->institutionsFor($user);
         $campaigns = Campaign::query()->whereIn('institution_id', (clone $institutions)->select('institutions.id'));
         $counts = (clone $campaigns)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
         $page = $campaigns
-            ->when(isset($filters['title']), fn (Builder $query) => $query->whereLike('title', '%'.$filters['title'].'%'))
+            ->when(isset($filters['title']), function (Builder $query) use ($filters): void {
+                $term = addcslashes($filters['title'], '%_\\');
+                $query->whereLike('title', "%{$term}%");
+            })
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->when($filters['institution_id'] ?? null, fn (Builder $query, int $id) => $query->where('institution_id', $id))
             ->with('institution:id,name')
@@ -54,13 +63,17 @@ class CampaignController extends Controller
     {
         return view('management.campaigns.form', [
             'campaign' => new Campaign,
-            'institutions' => $this->institutionsFor($request->user())->orderBy('name')->get(['id', 'name']),
+            'institutions' => $this->institutionsFor($request->user())
+                ->where('active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
         ]);
     }
 
     public function store(SaveCampaignRequest $request, CampaignStorage $storage): RedirectResponse
     {
-        $institution = Institution::query()->findOrFail($request->validated('institution_id'));
+        $institution = $this->institutionsFor($request->user())->find($request->validated('institution_id'));
+        abort_if($institution === null, 403, 'Você não tem permissão para cadastrar campanhas nesta instituição.');
         Gate::authorize('create', [Campaign::class, $institution]);
 
         $campaign = new Campaign;

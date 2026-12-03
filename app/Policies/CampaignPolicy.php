@@ -40,7 +40,7 @@ class CampaignPolicy
     public function create(User $user, ?Institution $institution = null): bool
     {
         return $institution !== null
-            && $institution->active
+            && $institution->canPublishCampaigns()
             && $this->viewForInstitution($user, $institution);
     }
 

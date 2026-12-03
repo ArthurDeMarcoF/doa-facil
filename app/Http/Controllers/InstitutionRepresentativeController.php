@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class InstitutionRepresentativeController extends Controller
@@ -21,19 +20,24 @@ class InstitutionRepresentativeController extends Controller
     {
         Gate::authorize('manage-representatives');
 
-        if ($request->filled('user_id') || ! $request->filled('email')) {
+        if ($request->has('user_id') || ! $request->hasAny(['name', 'email', 'password'])) {
             $data = $request->validate([
-                'user_id' => [
-                    'required',
-                    'integer',
-                    Rule::exists('users', 'id')->where('role', UserRole::Institution->value),
-                ],
+                'user_id' => ['required', 'integer', 'min:1'],
             ], [
                 'user_id.required' => 'Selecione um representante para vincular.',
-                'user_id.exists' => 'O usuário selecionado não possui perfil de representante de instituição.',
+                'user_id.integer' => 'Selecione um representante válido.',
+                'user_id.min' => 'Selecione um representante válido.',
             ]);
 
-            $institution->representatives()->syncWithoutDetaching([(int) $data['user_id']]);
+            DB::transaction(function () use ($institution, $data): void {
+                $representative = User::query()->lockForUpdate()->find($data['user_id']);
+
+                if ($representative?->role !== UserRole::Institution) {
+                    throw ValidationException::withMessages(['user_id' => 'Selecione um usuário com perfil de representante.']);
+                }
+
+                $institution->representatives()->syncWithoutDetaching([$representative->id]);
+            }, attempts: 3);
 
             return to_route('institutions.edit', $institution)
                 ->with('success', 'Representante vinculado à instituição com sucesso.');
@@ -56,10 +60,15 @@ class InstitutionRepresentativeController extends Controller
             ],
         ], [
             'name.required' => 'Informe o nome do representante.',
+            'name.string' => 'Informe um nome válido para o representante.',
+            'name.max' => 'O nome deve ter no máximo 255 caracteres.',
             'email.required' => 'Informe o e-mail do representante.',
             'email.email' => 'Informe um e-mail válido.',
+            'email.string' => 'Informe um e-mail válido.',
+            'email.max' => 'O e-mail deve ter no máximo 255 caracteres.',
             'email.unique' => 'Já existe um usuário cadastrado com este e-mail.',
             'password.required' => 'Informe a senha inicial do representante.',
+            'password.string' => 'Informe uma senha válida.',
             'password.min' => 'A senha precisa ter pelo menos 8 caracteres.',
             'password.confirmed' => 'A confirmação da senha precisa ser igual à senha.',
         ]);
@@ -91,7 +100,10 @@ class InstitutionRepresentativeController extends Controller
     {
         Gate::authorize('manage-representatives');
 
-        $institution->representatives()->detach($user->id);
+        DB::transaction(function () use ($institution, $user): void {
+            $representative = User::query()->lockForUpdate()->findOrFail($user->id);
+            $institution->representatives()->detach($representative->id);
+        }, attempts: 3);
 
         return to_route('institutions.edit', $institution)
             ->with('success', 'Vínculo do representante removido com sucesso.');

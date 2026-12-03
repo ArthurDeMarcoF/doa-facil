@@ -44,14 +44,15 @@ class DonationController extends Controller
 
         $validated = $request->validate([
             'description' => ['required', 'string', 'max:1000'],
-            'quantity' => ['required', 'numeric', 'gt:0', 'max:9999999.999', 'decimal:0,3'],
-            'unit' => ['required', 'string', Rule::in(array_keys(self::UNITS))],
+            'quantity' => ['bail', 'required', 'numeric', 'gt:0', 'max:9999999.999', 'decimal:0,3'],
+            'unit' => ['bail', 'required', 'string', Rule::in(array_keys(self::UNITS))],
             'user_id' => ['missing'],
             'status' => ['missing'],
             'received_at' => ['missing'],
             'received_by' => ['missing'],
         ], [
             'description.required' => 'Informe o item ou contribuição que deseja doar.',
+            'description.string' => 'Descreva o item ou a contribuição em texto.',
             'description.max' => 'A descrição da contribuição deve ter no máximo 1000 caracteres.',
             'quantity.required' => 'Informe a quantidade da doação.',
             'quantity.numeric' => 'Informe um valor numérico válido para a quantidade.',
@@ -59,6 +60,7 @@ class DonationController extends Controller
             'quantity.max' => 'A quantidade informada excede o limite permitido.',
             'quantity.decimal' => 'A quantidade pode ter no máximo 3 casas decimais.',
             'unit.required' => 'Informe a unidade de medida.',
+            'unit.string' => 'Selecione uma unidade de medida disponível.',
             'unit.in' => 'Selecione uma unidade de medida disponível.',
             'user_id.missing' => 'O doador é identificado automaticamente pela sessão autenticada.',
             'status.missing' => 'A situação inicial da doação é definida pelo sistema.',
@@ -75,7 +77,7 @@ class DonationController extends Controller
 
             if (! $lockedCampaign->isPubliclyVisible()) {
                 throw ValidationException::withMessages([
-                    'campaign' => 'Esta campanha não está aberta ou vigente para receber novas doações.',
+                    'campaign' => 'Esta campanha deixou de receber novas doações.',
                 ]);
             }
 
@@ -93,7 +95,7 @@ class DonationController extends Controller
         });
 
         return to_route('campaigns.show', $campaign)
-            ->with('success', 'Doação registrada com sucesso! Situação: Pendente. Confira as orientações para entrega dos itens.')
+            ->with('success', 'Doação registrada. Confira as orientações de entrega. A situação será atualizada após a confirmação do recebimento.')
             ->with('registered_donation_id', $donation->id);
     }
 
@@ -142,11 +144,16 @@ class DonationController extends Controller
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
         ], [
             'campaign_id.integer' => 'Selecione uma campanha válida.',
-            'status.Illuminate\Validation\Rules\Enum' => 'Selecione uma situação válida.',
+            'campaign_id.min' => 'Selecione uma campanha válida.',
+            'status.enum' => 'Selecione uma situação válida.',
             'start_date.date_format' => 'Informe uma data inicial válida.',
             'end_date.date_format' => 'Informe uma data final válida.',
             'end_date.after_or_equal' => 'A data final do período deve ser igual ou posterior à data inicial.',
         ]);
+
+        if ($user->hasRole(UserRole::Institution)) {
+            $user->loadMissing('institutions:id');
+        }
 
         $campaignsQuery = $this->accessibleCampaignsFor($user);
         $baseDonationsQuery = Donation::query()
@@ -224,7 +231,7 @@ class DonationController extends Controller
 
             if ($locked->status === DonationStatus::Received) {
                 throw ValidationException::withMessages([
-                    'status' => 'O recebimento desta doação já foi confirmado anteriormente.',
+                    'status' => 'O recebimento desta doação já foi confirmado.',
                 ]);
             }
 
@@ -259,7 +266,7 @@ class DonationController extends Controller
 
             if ($locked->status === DonationStatus::Cancelled) {
                 throw ValidationException::withMessages([
-                    'status' => 'Esta doação já se encontra cancelada.',
+                    'status' => 'Esta doação já foi cancelada.',
                 ]);
             }
 

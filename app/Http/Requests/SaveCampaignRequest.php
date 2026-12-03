@@ -13,7 +13,7 @@ class SaveCampaignRequest extends FormRequest
         return [
             'institution_id' => $this->route('campaign')
                 ? ['missing']
-                : ['bail', 'required', 'integer', 'exists:institutions,id'],
+                : ['bail', 'required', 'integer', 'min:1'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:16000'],
             'needs' => ['required', 'string', 'max:16000'],
@@ -35,8 +35,8 @@ class SaveCampaignRequest extends FormRequest
             'string' => 'Informe um texto válido em :attribute.',
             'max.string' => 'O campo :attribute deve ter no máximo :max caracteres.',
             'date_format' => 'Informe uma data válida em :attribute.',
-            'institution_id.exists' => 'Selecione uma instituição cadastrada.',
             'institution_id.integer' => 'Selecione uma instituição válida.',
+            'institution_id.min' => 'Selecione uma instituição válida.',
             'institution_id.missing' => 'A instituição da campanha é definida no cadastro.',
             'image.file' => 'Selecione um arquivo de imagem.',
             'image.uploaded' => 'Envie uma imagem de até 2 MB.',

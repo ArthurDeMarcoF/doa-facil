@@ -23,7 +23,10 @@ class AuthController extends Controller
         ], [
             'email.required' => 'Informe seu e-mail.',
             'email.email' => 'Informe um e-mail válido.',
+            'email.string' => 'Informe um e-mail válido.',
+            'email.max' => 'O e-mail deve ter no máximo 255 caracteres.',
             'password.required' => 'Informe sua senha.',
+            'password.string' => 'Informe uma senha válida.',
         ]);
 
         if (strlen($credentials['password']) > 72 || str_contains($credentials['password'], "\0")
@@ -51,10 +54,15 @@ class AuthController extends Controller
             'active' => ['missing'],
         ], [
             'name.required' => 'Informe seu nome.',
+            'name.string' => 'Informe um nome válido.',
+            'name.max' => 'O nome deve ter no máximo 255 caracteres.',
             'email.required' => 'Informe seu e-mail.',
             'email.email' => 'Informe um e-mail válido.',
+            'email.string' => 'Informe um e-mail válido.',
+            'email.max' => 'O e-mail deve ter no máximo 255 caracteres.',
             'email.unique' => 'Já existe uma conta com este e-mail.',
             'password.required' => 'Informe sua senha.',
+            'password.string' => 'Informe uma senha válida.',
             'password.min' => 'A senha precisa ter pelo menos 8 caracteres.',
             'password.confirmed' => 'A confirmação da senha precisa ser igual à senha.',
             'role.missing' => 'O cadastro público é exclusivo para doadores.',

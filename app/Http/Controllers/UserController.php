@@ -100,13 +100,21 @@ class UserController extends Controller
             'institution_ids.*' => ['integer', 'exists:institutions,id'],
         ], [
             'name.required' => 'Informe o nome do representante.',
+            'name.string' => 'Informe um nome válido para o representante.',
+            'name.max' => 'O nome deve ter no máximo 255 caracteres.',
             'email.required' => 'Informe o e-mail do representante.',
             'email.email' => 'Informe um e-mail válido.',
+            'email.string' => 'Informe um e-mail válido.',
+            'email.max' => 'O e-mail deve ter no máximo 255 caracteres.',
             'email.unique' => 'Já existe um usuário cadastrado com este e-mail.',
             'password.required' => 'Informe a senha do representante.',
+            'password.string' => 'Informe uma senha válida.',
             'password.min' => 'A senha precisa ter pelo menos 8 caracteres.',
             'password.confirmed' => 'A confirmação da senha precisa ser igual à senha.',
+            'institution_id.integer' => 'Selecione uma instituição válida.',
             'institution_id.exists' => 'Selecione uma instituição válida.',
+            'institution_ids.array' => 'Selecione instituições válidas.',
+            'institution_ids.*.integer' => 'Selecione instituições válidas.',
             'institution_ids.*.exists' => 'Selecione instituições válidas.',
         ]);
 
@@ -152,27 +160,32 @@ class UserController extends Controller
             'institution_ids' => ['sometimes', 'array'],
             'institution_ids.*' => ['integer', 'exists:institutions,id'],
         ], [
-            'role.Illuminate\Validation\Rules\Enum' => 'Selecione um perfil de acesso válido.',
+            'role.required' => 'Selecione um perfil de acesso.',
+            'role.enum' => 'Selecione um perfil de acesso válido.',
+            'active.required' => 'Informe a situação do usuário.',
             'active.boolean' => 'Informe uma situação válida para o usuário.',
+            'institution_ids.array' => 'Selecione instituições válidas.',
+            'institution_ids.*.integer' => 'Selecione instituições válidas.',
             'institution_ids.*.exists' => 'Selecione instituições válidas.',
         ]);
 
-        $targetRole = isset($data['role']) ? UserRole::from($data['role']) : $user->role;
-        $targetActive = array_key_exists('active', $data) ? (bool) $data['active'] : $user->active;
+        DB::transaction(function () use ($request, $user, $data): void {
+            [$actor, $target] = $this->lockUsersForAccessChange($request->user(), $user);
+            $targetRole = isset($data['role']) ? UserRole::from($data['role']) : $target->role;
+            $targetActive = array_key_exists('active', $data) ? (bool) $data['active'] : $target->active;
 
-        $this->ensureSafePermissionChange($request->user(), $user, $targetRole, $targetActive);
+            $this->ensureSafePermissionChange($actor, $target, $targetRole, $targetActive);
 
-        DB::transaction(function () use ($request, $user, $targetRole, $targetActive, $data): void {
-            $user->role = $targetRole;
-            $user->active = $targetActive;
-            $user->save();
+            $target->role = $targetRole;
+            $target->active = $targetActive;
+            $target->save();
 
             if ($targetRole !== UserRole::Institution) {
-                $user->institutions()->detach();
-            } elseif ($request->has('institution_ids')) {
-                $user->institutions()->sync($data['institution_ids'] ?? []);
+                $target->institutions()->detach();
+            } elseif (array_key_exists('institution_ids', $data)) {
+                $target->institutions()->sync($data['institution_ids']);
             }
-        });
+        }, attempts: 3);
 
         return back()->with('success', 'Permissões e dados de acesso do usuário atualizados com sucesso.');
     }
@@ -182,23 +195,37 @@ class UserController extends Controller
         Gate::authorize('manage-users');
 
         $data = $request->validate(['active' => ['sometimes', 'required', 'boolean']], [
+            'active.required' => 'Informe a situação do usuário.',
             'active.boolean' => 'Informe uma situação válida para o usuário.',
         ]);
 
-        $targetActive = array_key_exists('active', $data)
-            ? (bool) $data['active']
-            : ! $user->active;
+        $active = DB::transaction(function () use ($request, $user, $data): bool {
+            [$actor, $target] = $this->lockUsersForAccessChange($request->user(), $user);
+            $targetActive = array_key_exists('active', $data) ? (bool) $data['active'] : ! $target->active;
 
-        $this->ensureSafePermissionChange($request->user(), $user, $user->role, $targetActive);
+            $this->ensureSafePermissionChange($actor, $target, $target->role, $targetActive);
 
-        $user->active = $targetActive;
-        $user->save();
+            $target->active = $targetActive;
+            $target->save();
 
-        $message = $user->active
-            ? 'Usuário ativado com sucesso.'
-            : 'Usuário inativado com sucesso.';
+            return $target->active;
+        }, attempts: 3);
 
-        return back()->with('success', $message);
+        return back()->with('success', $active ? 'Usuário ativado.' : 'Usuário inativado.');
+    }
+
+    private function lockUsersForAccessChange(User $actor, User $target): array
+    {
+        $users = User::query()
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->findOrFail([$actor->id, $target->id])
+            ->keyBy('id');
+
+        $lockedActor = $users->get($actor->id);
+        Gate::forUser($lockedActor)->authorize('manage-users');
+
+        return [$lockedActor, $users->get($target->id)];
     }
 
     private function ensureSafePermissionChange(
@@ -207,35 +234,20 @@ class UserController extends Controller
         UserRole $newRole,
         bool $newActive,
     ): void {
-        if ($actor->is($target)) {
-            if (! $newActive) {
-                throw ValidationException::withMessages([
-                    'active' => 'Você não pode inativar sua própria conta.',
-                ]);
-            }
-
-            if ($newRole !== UserRole::Admin) {
-                throw ValidationException::withMessages([
-                    'role' => 'Você não pode remover seu próprio perfil de administrador.',
-                ]);
-            }
+        if (! $actor->is($target)) {
+            return;
         }
 
-        $isCurrentlyActiveAdmin = $target->role === UserRole::Admin && $target->active;
-        $willRemainActiveAdmin = $newRole === UserRole::Admin && $newActive;
+        if (! $newActive) {
+            throw ValidationException::withMessages([
+                'active' => 'Você não pode inativar sua própria conta.',
+            ]);
+        }
 
-        if ($isCurrentlyActiveAdmin && ! $willRemainActiveAdmin) {
-            $otherActiveAdminExists = User::query()
-                ->where('role', UserRole::Admin->value)
-                ->where('active', true)
-                ->whereKeyNot($target->id)
-                ->exists();
-
-            if (! $otherActiveAdminExists) {
-                throw ValidationException::withMessages([
-                    'role' => 'O sistema deve manter pelo menos um administrador ativo.',
-                ]);
-            }
+        if ($newRole !== UserRole::Admin) {
+            throw ValidationException::withMessages([
+                'role' => 'Você não pode remover seu próprio perfil de administrador.',
+            ]);
         }
     }
 }

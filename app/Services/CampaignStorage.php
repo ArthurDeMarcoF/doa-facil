@@ -26,6 +26,12 @@ class CampaignStorage
                     ? Campaign::query()->lockForUpdate()->findOrFail($campaign->id)
                     : $campaign;
 
+                if (! $record->exists && ! $record->institution()->sharedLock()->firstOrFail()->canPublishCampaigns()) {
+                    throw ValidationException::withMessages([
+                        'institution_id' => 'A instituição foi inativada e não pode cadastrar campanhas.',
+                    ]);
+                }
+
                 $previousPath = $record->image;
                 $record->fill($attributes);
 
@@ -51,13 +57,29 @@ class CampaignStorage
     public function imageResponse(Campaign $campaign): ?StreamedResponse
     {
         $path = $campaign->image;
-        $disk = Storage::disk('local');
 
-        if (! $this->isManagedImage($path) || ! $disk->exists($path)) {
+        if (! $this->isManagedImage($path)) {
             return null;
         }
 
-        return $disk->response($path, headers: [
+        $stream = Storage::disk('local')->readStream($path);
+
+        if (! is_resource($stream)) {
+            return null;
+        }
+
+        return response()->stream(function () use ($stream): void {
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, headers: [
+            'Content-Type' => match (pathinfo($path, PATHINFO_EXTENSION)) {
+                'jpg', 'jpeg' => 'image/jpeg',
+                'png' => 'image/png',
+                'webp' => 'image/webp',
+            },
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
