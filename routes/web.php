@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DonationController;
 use App\Http\Controllers\InstitutionController;
 use App\Http\Controllers\InstitutionRepresentativeController;
@@ -57,11 +58,11 @@ Route::middleware(['auth', 'cache.headers:no_store'])->group(function (): void {
         ->name('profile.avatar.destroy');
     Route::view('/preferencias', 'account.preferences')->name('preferences');
 
-    Route::view('/admin', 'dashboard', ['title' => 'Painel do administrador'])
+    Route::get('/admin', DashboardController::class)
         ->middleware('role:admin')->name('dashboard.admin');
-    Route::view('/instituicao', 'dashboard', ['title' => 'Painel da instituição'])
+    Route::get('/instituicao', DashboardController::class)
         ->middleware('role:institution')->name('dashboard.institution');
-    Route::view('/doador', 'dashboard', ['title' => 'Painel do doador'])
+    Route::get('/doador', DashboardController::class)
         ->middleware('role:donor')->name('dashboard.donor');
 
     Route::post('/campanhas/{campaign}/doacoes', [DonationController::class, 'store'])
