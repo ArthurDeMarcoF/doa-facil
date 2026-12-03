@@ -11,6 +11,7 @@ services:
       - app-storage:/var/www/html/storage
       - bootstrap-cache:/var/www/html/bootstrap/cache
       - composer-vendor:/var/www/html/vendor
+      - ./docker/php/uploads.ini:/usr/local/etc/php/conf.d/zz-uploads.ini:ro
 
   nginx:
     image: nginx:1.30-alpine
