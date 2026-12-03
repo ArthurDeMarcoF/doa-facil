@@ -1,25 +1,54 @@
 @extends('layouts.public', [
-    'title' => 'Cadastro de doador',
+    'title' => 'Criar conta',
     'showPageHeader' => false,
 ])
 
 @section('content')
-    <div class="auth-wrapper">
+    <div class="auth-shell">
+        <aside class="auth-aside" aria-hidden="true">
+            <div>
+                <span class="auth-aside-badge">
+                    <x-icon name="heart" />
+                    Conta de doador
+                </span>
+                <h2 class="auth-aside-title">Comece a apoiar causas da sua comunidade hoje.</h2>
+                <p class="auth-aside-text">
+                    Crie sua conta gratuita para registrar doações físicas em campanhas abertas e acompanhar cada etapa da entrega.
+                </p>
+            </div>
+
+            <ul class="auth-benefits">
+                <li class="auth-benefit">
+                    <span class="auth-benefit-icon"><x-icon name="gift" /></span>
+                    <span>Registre o que vai doar em poucos cliques.</span>
+                </li>
+                <li class="auth-benefit">
+                    <span class="auth-benefit-icon"><x-icon name="map-pin" /></span>
+                    <span>Consulte endereço e contato direto da instituição responsável.</span>
+                </li>
+                <li class="auth-benefit">
+                    <span class="auth-benefit-icon"><x-icon name="check-circle" /></span>
+                    <span>Acompanhe seu histórico completo de contribuições.</span>
+                </li>
+            </ul>
+        </aside>
+
         <section class="auth-card" aria-labelledby="page-title">
             <header class="auth-header">
-                <h1 class="auth-title" id="page-title">Cadastro de doador</h1>
-                <p class="auth-subtitle">Crie sua conta para contribuir com campanhas sociais e acompanhar suas doações.</p>
+                <h1 class="auth-title" id="page-title">Criar conta de doador</h1>
+                <p class="auth-subtitle">Preencha seus dados para começar a contribuir com campanhas abertas.</p>
             </header>
 
             <form class="account-form" method="post" action="{{ route('register') }}">
                 @csrf
 
-                <x-field label="Nome" for="name" name="name" :required="true">
+                <x-field label="Nome completo" for="name" name="name" :required="true">
                     <input
                         class="form-control"
                         id="name"
                         name="name"
                         type="text"
+                        placeholder="Como devemos chamar você"
                         autocomplete="name"
                         required
                         maxlength="255"
@@ -33,6 +62,7 @@
                         id="email"
                         name="email"
                         type="email"
+                        placeholder="seu@email.com"
                         autocomplete="email"
                         required
                         maxlength="255"
@@ -46,6 +76,7 @@
                         id="password"
                         name="password"
                         type="password"
+                        placeholder="Crie uma senha segura"
                         autocomplete="new-password"
                         required
                         minlength="8"
@@ -59,21 +90,23 @@
                         id="password_confirmation"
                         name="password_confirmation"
                         type="password"
+                        placeholder="Repita a senha"
                         autocomplete="new-password"
                         required
                     >
                 </x-field>
 
                 <div class="form-actions">
-                    <x-button type="submit" variant="primary">
-                        Criar conta
+                    <x-button type="submit" variant="primary" class="btn-block">
+                        <span>Criar conta</span>
+                        <x-icon name="arrow-right" />
                     </x-button>
                 </div>
             </form>
 
             <footer class="auth-footer">
                 Já possui uma conta?
-                <a href="{{ route('login') }}">Já tenho conta</a>
+                <a href="{{ route('login') }}">Entrar</a>
             </footer>
         </section>
     </div>

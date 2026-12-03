@@ -4,15 +4,33 @@
     'label' => null,
     'value' => null,
     'description' => null,
+    'icon' => null,
+    'tone' => 'primary',
     'actions' => null,
     'footer' => null,
 ])
 
 @if ($value !== null)
-    <article {{ $attributes->merge(['class' => 'stat-card']) }}>
-        @if ($label ?? $title)
-            <p class="stat-label">{{ $label ?? $title }}</p>
-        @endif
+    @php
+        $toneClass = match ($tone) {
+            'success' => 'stat-card-success',
+            'warning' => 'stat-card-warning',
+            'danger' => 'stat-card-danger',
+            'neutral' => 'stat-card-neutral',
+            default => 'stat-card-primary',
+        };
+    @endphp
+    <article {{ $attributes->merge(['class' => 'stat-card '.$toneClass]) }}>
+        <div class="stat-card-top">
+            @if ($label ?? $title)
+                <p class="stat-label">{{ $label ?? $title }}</p>
+            @endif
+            @if ($icon)
+                <span class="stat-icon" aria-hidden="true">
+                    <x-icon :name="$icon" />
+                </span>
+            @endif
+        </div>
         <p class="stat-value">{{ $value }}</p>
         @if ($description ?? $subtitle)
             <p class="stat-description">{{ $description ?? $subtitle }}</p>
@@ -23,7 +41,7 @@
     <section {{ $attributes->merge(['class' => 'card']) }}>
         @if ($title || $actions)
             <header class="card-header">
-                <div>
+                <div class="card-header-text">
                     @if ($title)
                         <h2 class="card-title">{{ $title }}</h2>
                     @endif

@@ -1,5 +1,5 @@
 const cachePrefix = 'doafacil-home-';
-const cacheName = `${cachePrefix}v3`;
+const cacheName = `${cachePrefix}v4`;
 const offlinePage = '/offline';
 const assets = [
     '/css/app.css',

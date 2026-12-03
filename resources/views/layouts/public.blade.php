@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#166534">
-    <title>{{ isset($title) ? $title.' | DoaFácil' : 'DoaFácil | Projeto acadêmico da UNOESC' }}</title>
+    <title>{{ isset($title) ? $title.' — DoaFácil' : 'DoaFácil — Conectando doadores a causas da sua comunidade' }}</title>
     <link rel="icon" href="{{ asset('icons/icon-192.png') }}" type="image/png">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-    <script src="{{ asset('js/app.js') }}" defer></script>
+    <script src="{{ asset('js/app.js') }}"></script>
 </head>
 <body>
     <div class="public-shell">
@@ -21,15 +21,53 @@
                     <span class="brand-name">Doa<span>Fácil</span></span>
                 </a>
 
-                <nav id="public-nav" class="site-nav" aria-label="Navegação principal">
-                    <a
-                        href="{{ route('home') }}"
-                        class="site-nav-link {{ request()->routeIs('home') ? 'is-active' : '' }}"
+                <div class="site-header-controls">
+                    <button
+                        type="button"
+                        class="theme-toggle-btn"
+                        data-theme-toggle
+                        aria-label="Alternar tema"
+                        aria-pressed="false"
                     >
-                        Início
-                    </a>
+                        <x-icon name="moon" class="icon-moon" />
+                        <x-icon name="sun" class="icon-sun" />
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        data-public-nav-toggle
+                        aria-controls="public-nav"
+                        aria-expanded="false"
+                    >
+                        <x-icon name="menu" />
+                        <span>Menu</span>
+                    </button>
+                </div>
+
+                <nav id="public-nav" class="site-nav" aria-label="Navegação principal">
+                    <div class="site-nav-links">
+                        <a
+                            href="{{ route('home') }}"
+                            class="site-nav-link {{ request()->routeIs('home') ? 'is-active' : '' }}"
+                            @if (request()->routeIs('home')) aria-current="page" @endif
+                        >
+                            Início
+                        </a>
+                    </div>
 
                     <div class="site-nav-actions">
+                        <button
+                            type="button"
+                            class="theme-toggle-btn"
+                            data-theme-toggle
+                            aria-label="Alternar tema"
+                            aria-pressed="false"
+                        >
+                            <x-icon name="moon" class="icon-moon" />
+                            <x-icon name="sun" class="icon-sun" />
+                        </button>
+
                         @auth
                             <x-button :href="route('dashboard')" variant="outline" size="sm">
                                 Meu painel
@@ -45,7 +83,7 @@
                                 Entrar
                             </x-button>
                             <x-button :href="route('register')" variant="primary" size="sm">
-                                Criar conta de doador
+                                Criar conta
                             </x-button>
                         @endauth
                     </div>
@@ -83,19 +121,43 @@
 
         <footer class="site-footer">
             <div class="container site-footer-inner">
-                <div>
-                    <strong>DoaFácil</strong> — Projeto acadêmico da UNOESC para divulgação de campanhas sociais e gestão de doações.
+                <div class="site-footer-brand">
+                    <a class="brand site-footer-logo" href="{{ route('home') }}">
+                        <span class="brand-mark">
+                            <img src="{{ asset('icons/icon-192.png') }}" width="22" height="22" alt="">
+                        </span>
+                        <span class="brand-name">Doa<span>Fácil</span></span>
+                    </a>
+                    <p class="site-footer-tagline">
+                        DoaFácil — Conectando doadores a causas da sua comunidade.
+                    </p>
+                    <p class="site-footer-copy">&copy; {{ date('Y') }} DoaFácil. Todos os direitos reservados.</p>
                 </div>
-                <nav class="site-footer-links" aria-label="Links institucionais">
-                    <a href="{{ route('home') }}">Início</a>
-                    <a href="{{ route('campaigns.index') }}">Campanhas públicas</a>
-                    @auth
-                        <a href="{{ route('dashboard') }}">Meu painel</a>
-                    @else
-                        <a href="{{ route('login') }}">Entrar</a>
-                        <a href="{{ route('register') }}">Criar conta</a>
-                    @endauth
-                </nav>
+
+                <div class="site-footer-credit">
+                    <span class="site-footer-credit-text">Desenvolvido por Arthur De Marco Faggion</span>
+                    <div class="site-footer-social">
+                        <a
+                            class="footer-social-btn"
+                            href="https://github.com/ArthurDeMarcoF"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="GitHub de Arthur De Marco Faggion"
+                            title="GitHub"
+                        >
+                            <x-icon name="github" />
+                        </a>
+                        <a
+                            class="footer-social-btn"
+                            href="#linkedin"
+                            data-linkedin-link
+                            aria-label="LinkedIn de Arthur De Marco Faggion"
+                            title="LinkedIn"
+                        >
+                            <x-icon name="linkedin" />
+                        </a>
+                    </div>
+                </div>
             </div>
         </footer>
     </div>

@@ -10,23 +10,32 @@
 
 @if ($successMessage)
     <div class="alert alert-success" role="status">
-        {{ $successMessage }}
+        <span class="alert-icon"><x-icon name="check-circle" /></span>
+        <div class="alert-content">
+            {{ $successMessage }}
+        </div>
     </div>
 @endif
 
 @if ($errorMessage)
     <div class="alert alert-error" role="alert">
-        {{ $errorMessage }}
+        <span class="alert-icon"><x-icon name="alert-circle" /></span>
+        <div class="alert-content">
+            {{ $errorMessage }}
+        </div>
     </div>
 @endif
 
 @if ($type === null && $errors->any())
     <div class="alert alert-error" role="alert">
-        <p class="alert-title">Corrija os campos destacados antes de continuar:</p>
-        <ul class="alert-list form-errors">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
+        <span class="alert-icon"><x-icon name="alert-circle" /></span>
+        <div class="alert-content">
+            <p class="alert-title">Corrija os campos destacados antes de continuar:</p>
+            <ul class="alert-list form-errors">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
     </div>
 @endif

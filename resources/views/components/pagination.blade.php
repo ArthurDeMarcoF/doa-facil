@@ -7,17 +7,23 @@
     <nav class="pagination" aria-label="{{ $label }}">
         <div class="pagination-info">
             @if (method_exists($paginator, 'total'))
-                Mostrando {{ $paginator->firstItem() ?? 0 }} a {{ $paginator->lastItem() ?? 0 }} de {{ $paginator->total() }} registros
+                Mostrando <strong>{{ $paginator->firstItem() ?? 0 }}</strong> a <strong>{{ $paginator->lastItem() ?? 0 }}</strong> de <strong>{{ $paginator->total() }}</strong> registros
             @else
-                Página {{ $paginator->currentPage() }}
+                Página <strong>{{ $paginator->currentPage() }}</strong>
             @endif
         </div>
 
         <div class="pagination-links">
             @if ($paginator->onFirstPage())
-                <span class="pagination-link is-disabled" aria-disabled="true">Anterior</span>
+                <span class="pagination-link is-disabled" aria-disabled="true">
+                    <x-icon name="arrow-left" />
+                    <span>Anterior</span>
+                </span>
             @else
-                <a class="pagination-link" href="{{ $paginator->previousPageUrl() }}" rel="prev">Anterior</a>
+                <a class="pagination-link" href="{{ $paginator->previousPageUrl() }}" rel="prev">
+                    <x-icon name="arrow-left" />
+                    <span>Anterior</span>
+                </a>
             @endif
 
             @if (method_exists($paginator, 'lastPage'))
@@ -36,9 +42,15 @@
             @endif
 
             @if ($paginator->hasMorePages())
-                <a class="pagination-link" href="{{ $paginator->nextPageUrl() }}" rel="next">Próxima</a>
+                <a class="pagination-link" href="{{ $paginator->nextPageUrl() }}" rel="next">
+                    <span>Próxima</span>
+                    <x-icon name="arrow-right" />
+                </a>
             @else
-                <span class="pagination-link is-disabled" aria-disabled="true">Próxima</span>
+                <span class="pagination-link is-disabled" aria-disabled="true">
+                    <span>Próxima</span>
+                    <x-icon name="arrow-right" />
+                </span>
             @endif
         </div>
     </nav>

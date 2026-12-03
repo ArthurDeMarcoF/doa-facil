@@ -1,5 +1,6 @@
 @props([
     'variant' => 'neutral',
+    'dot' => false,
 ])
 
 @php
@@ -11,6 +12,6 @@
     };
 @endphp
 
-<span {{ $attributes->merge(['class' => 'badge '.$variantClass]) }}>
+<span {{ $attributes->merge(['class' => 'badge '.$variantClass.($dot ? ' badge-dot' : '')]) }}>
     {{ $slot }}
 </span>

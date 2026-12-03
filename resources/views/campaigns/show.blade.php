@@ -1,55 +1,74 @@
 @extends('layouts.public', [
     'title' => $campaign->title,
-    'subtitle' => $campaign->institution->name,
+    'subtitle' => $campaign->institution->name.' — '.$campaign->institution->city.'/'.$campaign->institution->state,
     'showPageHeader' => true,
 ])
 
 @section('header-actions')
-    <x-button :href="route('campaigns.index')" variant="outline" size="sm">Voltar às campanhas</x-button>
+    <x-button :href="route('campaigns.index')" variant="outline" size="sm">
+        <x-icon name="arrow-left" />
+        <span>Voltar às campanhas</span>
+    </x-button>
     @if (auth()->check() && auth()->user()->can('viewOwn', \App\Models\Donation::class))
-        <x-button :href="route('donations.mine')" variant="outline" size="sm">Minhas doações</x-button>
+        <x-button :href="route('donations.mine')" variant="outline" size="sm">
+            <x-icon name="heart" />
+            <span>Minhas doações</span>
+        </x-button>
     @endif
 @endsection
 
 @section('content')
     @if (! empty($registeredDonation))
         <x-card
-            title="Confirmação de registro de doação"
-            subtitle="Sua intenção de doação física foi registrada com situação Pendente."
+            class="donation-confirmation-card"
+            title="Doação registrada com sucesso"
+            subtitle="Sua intenção de doação foi registrada como pendente. Confira os detalhes para combinar a entrega."
         >
-            <dl class="campaign-facts">
-                <dt>Campanha</dt>
-                <dd>{{ $campaign->title }}</dd>
+            <dl class="detail-list">
+                <div class="detail-list-row">
+                    <dt>Campanha</dt>
+                    <dd>{{ $campaign->title }}</dd>
+                </div>
 
-                <dt>Instituição</dt>
-                <dd>{{ $campaign->institution->name }} ({{ $campaign->institution->city }}/{{ $campaign->institution->state }})</dd>
+                <div class="detail-list-row">
+                    <dt>Instituição</dt>
+                    <dd>{{ $campaign->institution->name }} ({{ $campaign->institution->city }}/{{ $campaign->institution->state }})</dd>
+                </div>
 
-                <dt>Item ou contribuição</dt>
-                <dd>{{ $registeredDonation->description }}</dd>
+                <div class="detail-list-row">
+                    <dt>Item ou contribuição</dt>
+                    <dd>{{ $registeredDonation->description }}</dd>
+                </div>
 
-                <dt>Quantidade e unidade</dt>
-                <dd><strong>{{ $registeredDonation->formattedQuantity() }} {{ $registeredDonation->unit }}</strong></dd>
+                <div class="detail-list-row">
+                    <dt>Quantidade e unidade</dt>
+                    <dd><strong>{{ $registeredDonation->formattedQuantity() }} {{ $registeredDonation->unit }}</strong></dd>
+                </div>
 
-                <dt>Situação</dt>
-                <dd>
-                    <x-badge :variant="$registeredDonation->status->badgeVariant()">
-                        {{ $registeredDonation->status->label() }}
-                    </x-badge>
-                </dd>
+                <div class="detail-list-row">
+                    <dt>Situação</dt>
+                    <dd>
+                        <x-badge :variant="$registeredDonation->status->badgeVariant()" :dot="true">
+                            {{ $registeredDonation->status->label() }}
+                        </x-badge>
+                    </dd>
+                </div>
 
-                <dt>Orientações para entrega</dt>
-                <dd>
-                    Realize a entrega presencial dos itens na instituição
-                    @if ($campaign->institution->address)
-                        ({{ $campaign->institution->address }}, {{ $campaign->institution->city }}/{{ $campaign->institution->state }})
-                    @else
-                        ({{ $campaign->institution->city }}/{{ $campaign->institution->state }})
-                    @endif
-                    ou entre em contato pelo telefone {{ $campaign->institution->phone }} / e-mail {{ $campaign->institution->email }}.
-                </dd>
+                <div class="detail-list-row">
+                    <dt>Orientações para entrega</dt>
+                    <dd>
+                        Realize a entrega presencial dos itens na instituição
+                        @if ($campaign->institution->address)
+                            ({{ $campaign->institution->address }}, {{ $campaign->institution->city }}/{{ $campaign->institution->state }})
+                        @else
+                            ({{ $campaign->institution->city }}/{{ $campaign->institution->state }})
+                        @endif
+                        ou entre em contato pelo telefone {{ $campaign->institution->phone }} / e-mail {{ $campaign->institution->email }}.
+                    </dd>
+                </div>
             </dl>
 
-            <div class="form-actions" style="margin-top: 1rem;">
+            <div class="form-actions mt-md">
                 <x-button :href="route('donations.show', $registeredDonation)" variant="primary" size="sm">
                     Ver comprovante e detalhes
                 </x-button>
@@ -65,30 +84,41 @@
             <x-card>
                 <x-campaign-image :campaign="$campaign" eager />
 
-                <h2 class="card-title">Sobre a campanha</h2>
-                <p class="campaign-text">{{ $campaign->description }}</p>
+                <div class="campaign-detail-section">
+                    <h2 class="card-title">Sobre a campanha</h2>
+                    <p class="campaign-text">{{ $campaign->description }}</p>
+                </div>
 
-                <h2 class="card-title">Necessidades</h2>
-                <p class="campaign-text">{{ $campaign->needs }}</p>
+                <div class="campaign-detail-section">
+                    <h2 class="card-title">
+                        <x-icon name="package" />
+                        <span>Itens necessários</span>
+                    </h2>
+                    <div class="campaign-needs-box">
+                        <p class="campaign-text">{{ $campaign->needs }}</p>
+                    </div>
+                </div>
             </x-card>
 
             <x-card
                 id="registrar-doacao"
-                title="Registrar doação física"
-                subtitle="O DoaFácil registra apenas doações de itens físicos, sem transações financeiras."
+                title="Registrar doação de itens"
+                subtitle="Informe os itens físicos que deseja doar. Não há cobranças ou transações financeiras pela plataforma."
             >
-                <div class="campaign-card-needs" style="margin-bottom: 1.25rem;">
-                    <strong>Resumo e orientações para entrega</strong>
-                    <p style="margin: 0.25rem 0;">
-                        <strong>Campanha:</strong> {{ $campaign->title }}<br>
-                        <strong>Instituição:</strong> {{ $campaign->institution->name }}
+                <div class="callout">
+                    <p class="callout-title">
+                        <x-icon name="map-pin" />
+                        <span>Como funciona a entrega</span>
+                    </p>
+                    <p>
+                        <strong>{{ $campaign->institution->name }}</strong>
                         ({{ $campaign->institution->city }}/{{ $campaign->institution->state }})
                         @if ($campaign->institution->address)
                             — {{ $campaign->institution->address }}
                         @endif
                     </p>
-                    <p style="margin: 0.375rem 0 0;">
-                        <strong>Entrega dos itens:</strong> Após registrar sua doação com situação <em>Pendente</em>, entregue os itens diretamente à instituição ou alinhe o recebimento pelo telefone <strong>{{ $campaign->institution->phone }}</strong> ou e-mail <strong>{{ $campaign->institution->email }}</strong>.
+                    <p>
+                        Após registrar sua doação com situação <em>Pendente</em>, entregue os itens diretamente à instituição ou combine o recebimento pelo telefone <strong>{{ $campaign->institution->phone }}</strong> ou e-mail <strong>{{ $campaign->institution->email }}</strong>.
                     </p>
                 </div>
 
@@ -107,13 +137,14 @@
                                 for="description"
                                 name="description"
                                 :required="true"
-                                help="Descreva os itens físicos que serão doados (ex.: cestas básicas, arroz, agasalhos)."
+                                help="Descreva os itens físicos que serão doados (ex.: cestas básicas, pacotes de arroz, agasalhos)."
                             >
                                 <input
                                     class="form-control"
                                     id="description"
                                     name="description"
                                     type="text"
+                                    placeholder="Ex.: Cestas básicas, arroz, leite integral"
                                     required
                                     maxlength="1000"
                                     value="{{ is_string(old('description')) ? old('description') : '' }}"
@@ -126,7 +157,7 @@
                                 for="quantity"
                                 name="quantity"
                                 :required="true"
-                                help="Informe uma quantidade positiva."
+                                help="Informe um valor maior que zero."
                             >
                                 <input
                                     class="form-control"
@@ -136,6 +167,7 @@
                                     step="0.001"
                                     min="0.001"
                                     max="9999999.999"
+                                    placeholder="Ex.: 5"
                                     required
                                     value="{{ is_scalar(old('quantity')) ? old('quantity') : '' }}"
                                 >
@@ -161,13 +193,14 @@
 
                         <div class="form-actions">
                             <x-button type="submit" variant="primary">
-                                Registrar doação
+                                <x-icon name="gift" />
+                                <span>Registrar doação</span>
                             </x-button>
                         </div>
                     </form>
                 @elseif (auth()->guest())
-                    <p style="margin-bottom: 1rem; color: var(--color-text-muted);">
-                        Para registrar uma doação nesta campanha, acesse sua conta de doador ou cadastre-se gratuitamente.
+                    <p class="text-muted-note mb-md">
+                        Para registrar uma doação nesta campanha, entre com sua conta de doador ou cadastre-se gratuitamente.
                     </p>
                     <div class="page-actions">
                         <x-button :href="route('campaigns.donate', $campaign)" variant="primary">
@@ -178,47 +211,86 @@
                         </x-button>
                     </div>
                 @else
-                    <p style="margin-bottom: 1rem; color: var(--color-text-muted);">
-                        O registro de doações em campanhas públicas é exclusivo para usuários autenticados com perfil de doador.
-                    </p>
-                    @can('manageAny', \App\Models\Donation::class)
-                        <x-button :href="route('management.donations.index')" variant="outline" size="sm">
-                            Ir para controle de doações
-                        </x-button>
-                    @endcan
+                    <div class="callout callout-role">
+                        <p class="callout-title">
+                            <x-icon name="shield" />
+                            Doações são registradas por contas de doador
+                        </p>
+                        <p>
+                            Você está conectado com um perfil de gestão. Por aqui, você acompanha as doações recebidas e confirma as entregas.
+                        </p>
+
+                        @if (auth()->user()->can('update', $campaign) || auth()->user()->can('manageAny', \App\Models\Donation::class))
+                            <div class="page-actions">
+                                @can('update', $campaign)
+                                    <x-button :href="route('management.campaigns.edit', $campaign)" variant="primary" size="sm">
+                                        Gerenciar campanha
+                                    </x-button>
+                                @endcan
+                                @can('manageAny', \App\Models\Donation::class)
+                                    <x-button :href="route('management.donations.index')" variant="outline" size="sm">
+                                        <x-icon name="gift" />
+                                        <span>Ver doações recebidas</span>
+                                    </x-button>
+                                @endcan
+                            </div>
+                        @endif
+                    </div>
                 @endif
             </x-card>
         </div>
 
-        <aside aria-label="Arrecadação e contato">
-            <x-card title="Arrecadação">
-                <dl class="campaign-facts">
-                    <dt>Situação</dt>
-                    <dd><x-badge variant="success">{{ $campaign->status->label() }}</x-badge></dd>
-                    <dt>Período de arrecadação</dt>
-                    <dd><x-campaign-period :campaign="$campaign" /></dd>
+        <aside class="campaign-detail-sidebar" aria-label="Arrecadação e contato">
+            <x-card title="Detalhes da arrecadação">
+                <dl class="detail-list">
+                    <div class="detail-list-row">
+                        <dt>Situação</dt>
+                        <dd>
+                            <x-badge variant="success" :dot="true">{{ $campaign->status->label() }}</x-badge>
+                        </dd>
+                    </div>
+                    <div class="detail-list-row">
+                        <dt>Período de arrecadação</dt>
+                        <dd><x-campaign-period :campaign="$campaign" /></dd>
+                    </div>
                 </dl>
 
                 @if ($canCreateDonation || auth()->guest())
-                    <x-button :href="$canCreateDonation ? '#registrar-doacao' : route('campaigns.donate', $campaign)">
-                        Registrar doação
-                    </x-button>
+                    <div class="mt-md">
+                        <x-button
+                            :href="$canCreateDonation ? '#registrar-doacao' : route('campaigns.donate', $campaign)"
+                            variant="primary"
+                            class="btn-block"
+                        >
+                            <x-icon name="gift" />
+                            <span>Registrar doação</span>
+                        </x-button>
+                    </div>
                 @endif
             </x-card>
 
-            <x-card title="Instituição responsável e entrega">
+            <x-card title="Instituição responsável">
                 <p class="campaign-contact-name">{{ $campaign->institution->name }}</p>
-                <p>
-                    @if ($campaign->institution->address)
-                        {{ $campaign->institution->address }}<br>
-                    @endif
-                    {{ $campaign->institution->city }}/{{ $campaign->institution->state }}
-                </p>
                 <address class="campaign-contact">
-                    <a href="mailto:{{ $campaign->institution->email }}">{{ $campaign->institution->email }}</a>
-                    <a href="tel:{{ preg_replace('/[^+0-9]/', '', $campaign->institution->phone) }}">
-                        {{ $campaign->institution->phone }}
-                    </a>
+                    <div class="campaign-contact-item">
+                        <x-icon name="map-pin" />
+                        <span>
+                            @if ($campaign->institution->address)
+                                {{ $campaign->institution->address }}<br>
+                            @endif
+                            {{ $campaign->institution->city }}/{{ $campaign->institution->state }}
+                        </span>
+                    </div>
+                    <div class="campaign-contact-item">
+                        <x-icon name="mail" />
+                        <a href="mailto:{{ $campaign->institution->email }}">{{ $campaign->institution->email }}</a>
+                    </div>
+                    <div class="campaign-contact-item">
+                        <x-icon name="phone" />
+                        <a href="tel:{{ preg_replace('/[^+0-9]/', '', $campaign->institution->phone) }}">
+                            {{ $campaign->institution->phone }}
+                        </a>
+                    </div>
                 </address>
             </x-card>
         </aside>

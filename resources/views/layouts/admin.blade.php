@@ -4,10 +4,15 @@
     $currentUser = auth()->user();
     $roleLabel = match ($currentUser?->role) {
         UserRole::Admin => 'Administrador',
-        UserRole::Institution => 'Representante de instituição',
+        UserRole::Institution => 'Representante',
         UserRole::Donor => 'Doador',
         default => 'Usuário',
     };
+    $initials = collect(preg_split('/\s+/', trim((string) $currentUser?->name)))
+        ->filter()
+        ->take(2)
+        ->map(fn (string $part) => mb_strtoupper(mb_substr($part, 0, 1)))
+        ->implode('');
 @endphp
 <!doctype html>
 <html lang="pt-BR">
@@ -15,31 +20,33 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#166534">
-    <title>{{ isset($title) ? $title.' | DoaFácil' : 'Painel | DoaFácil' }}</title>
+    <title>{{ isset($title) ? $title.' — DoaFácil' : 'Painel — DoaFácil' }}</title>
     <link rel="icon" href="{{ asset('icons/icon-192.png') }}" type="image/png">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-    <script src="{{ asset('js/app.js') }}" defer></script>
+    <script src="{{ asset('js/app.js') }}"></script>
 </head>
 <body>
     <div class="admin-shell">
         <aside id="admin-sidebar" class="admin-sidebar" aria-label="Menu lateral administrativo">
-            <div>
-                <div class="sidebar-brand">
-                    <a class="brand" href="{{ route('home') }}">
-                        <span class="brand-mark">
-                            <img src="{{ asset('icons/icon-192.png') }}" width="24" height="24" alt="">
-                        </span>
-                        <span class="brand-name">Doa<span>Fácil</span></span>
-                    </a>
-                </div>
+            <div class="sidebar-brand">
+                <a class="brand" href="{{ route('home') }}">
+                    <span class="brand-mark">
+                        <img src="{{ asset('icons/icon-192.png') }}" width="24" height="24" alt="">
+                    </span>
+                    <span class="brand-name">Doa<span>Fácil</span></span>
+                </a>
+            </div>
 
+            <div class="sidebar-scroll">
                 <p class="sidebar-section-label">Navegação</p>
                 <nav class="sidebar-nav" aria-label="Navegação do painel">
                     <a
                         href="{{ route('dashboard') }}"
                         class="sidebar-link {{ request()->routeIs('dashboard*') ? 'is-active' : '' }}"
+                        @if (request()->routeIs('dashboard*')) aria-current="page" @endif
                     >
+                        <x-icon name="home" />
                         <span>Visão geral</span>
                     </a>
 
@@ -47,20 +54,26 @@
                         <a
                             href="{{ route('institutions.index') }}"
                             class="sidebar-link {{ request()->routeIs('institutions.*') ? 'is-active' : '' }}"
+                            @if (request()->routeIs('institutions.*')) aria-current="page" @endif
                         >
+                            <x-icon name="building" />
                             <span>Instituições</span>
                         </a>
                         <a
                             href="{{ route('users.index') }}"
                             class="sidebar-link {{ request()->routeIs('users.*') ? 'is-active' : '' }}"
+                            @if (request()->routeIs('users.*')) aria-current="page" @endif
                         >
+                            <x-icon name="users" />
                             <span>Usuários e representantes</span>
                         </a>
                     @elseif ($currentUser?->hasRole(UserRole::Institution))
                         <a
                             href="{{ route('institutions.index') }}"
                             class="sidebar-link {{ request()->routeIs('institutions.*') ? 'is-active' : '' }}"
+                            @if (request()->routeIs('institutions.*')) aria-current="page" @endif
                         >
+                            <x-icon name="building" />
                             <span>Minhas instituições</span>
                         </a>
                     @endif
@@ -69,7 +82,9 @@
                         <a
                             href="{{ route('management.campaigns.index') }}"
                             class="sidebar-link {{ request()->routeIs('management.campaigns.*') ? 'is-active' : '' }}"
+                            @if (request()->routeIs('management.campaigns.*')) aria-current="page" @endif
                         >
+                            <x-icon name="megaphone" />
                             <span>Gerenciar campanhas</span>
                         </a>
                     @endcan
@@ -78,7 +93,9 @@
                         <a
                             href="{{ route('management.donations.index') }}"
                             class="sidebar-link {{ request()->routeIs('management.donations.*', 'donations.show') ? 'is-active' : '' }}"
+                            @if (request()->routeIs('management.donations.*', 'donations.show')) aria-current="page" @endif
                         >
+                            <x-icon name="gift" />
                             <span>Controle de doações</span>
                         </a>
                     @endcan
@@ -87,7 +104,9 @@
                         <a
                             href="{{ route('donations.mine') }}"
                             class="sidebar-link {{ request()->routeIs('donations.*') ? 'is-active' : '' }}"
+                            @if (request()->routeIs('donations.*')) aria-current="page" @endif
                         >
+                            <x-icon name="heart" />
                             <span>Minhas doações</span>
                         </a>
                     @endcan
@@ -95,47 +114,81 @@
                     <a
                         href="{{ route('campaigns.index') }}"
                         class="sidebar-link {{ request()->routeIs('campaigns.*') ? 'is-active' : '' }}"
+                        @if (request()->routeIs('campaigns.*')) aria-current="page" @endif
                     >
+                        <x-icon name="globe" />
                         <span>Campanhas públicas</span>
                     </a>
                 </nav>
             </div>
 
-            <div class="sidebar-footer">
-                <p style="margin-bottom: 0.25rem;"><strong>DoaFácil</strong></p>
-                <p style="margin-bottom: 0;">Projeto acadêmico da UNOESC</p>
-            </div>
+            @if ($currentUser)
+                <details class="account-menu" data-account-menu>
+                    <summary class="account-trigger" aria-label="Abrir menu da conta">
+                        <span class="account-avatar" aria-hidden="true">{{ $initials }}</span>
+                        <span class="account-meta">
+                            <span class="account-name">{{ $currentUser->name }}</span>
+                            <span class="account-role">{{ $roleLabel }}</span>
+                        </span>
+                        <x-icon name="chevron" class="account-chevron" />
+                    </summary>
+
+                    <div class="account-panel">
+                        <div class="account-panel-header">
+                            <span class="account-name">{{ $currentUser->name }}</span>
+                            <span class="account-email">{{ $currentUser->email }}</span>
+                        </div>
+
+                        <nav class="account-panel-links" aria-label="Conta">
+                            <a
+                                href="{{ route('profile.edit') }}"
+                                class="account-panel-link {{ request()->routeIs('profile.*') ? 'is-active' : '' }}"
+                                @if (request()->routeIs('profile.*')) aria-current="page" @endif
+                            >
+                                <x-icon name="user" />
+                                <span>Meu perfil</span>
+                            </a>
+                            <a
+                                href="{{ route('preferences') }}"
+                                class="account-panel-link {{ request()->routeIs('preferences') ? 'is-active' : '' }}"
+                                @if (request()->routeIs('preferences')) aria-current="page" @endif
+                            >
+                                <x-icon name="settings" />
+                                <span>Preferências</span>
+                            </a>
+                        </nav>
+
+                        <form method="post" action="{{ route('logout') }}" class="account-panel-logout">
+                            @csrf
+                            <button type="submit" class="account-panel-link">
+                                <x-icon name="logout" />
+                                <span>Sair</span>
+                            </button>
+                        </form>
+                    </div>
+                </details>
+            @endif
         </aside>
 
         <div class="admin-workspace">
             <header class="admin-topbar">
-                <div class="admin-topbar-start">
-                    <button
-                        type="button"
-                        class="btn btn-outline btn-sm sidebar-toggle"
-                        data-sidebar-toggle
-                        aria-controls="admin-sidebar"
-                        aria-expanded="false"
-                    >
-                        Menu
-                    </button>
-                </div>
+                <a class="brand" href="{{ route('home') }}">
+                    <span class="brand-mark">
+                        <img src="{{ asset('icons/icon-192.png') }}" width="24" height="24" alt="">
+                    </span>
+                    <span class="brand-name">Doa<span>Fácil</span></span>
+                </a>
 
-                @if ($currentUser)
-                    <div class="user-identification">
-                        <div class="user-meta">
-                            <span class="user-name">{{ $currentUser->name }}</span>
-                            <span class="user-role">{{ $roleLabel }} ({{ $currentUser->email }})</span>
-                        </div>
-
-                        <form method="post" action="{{ route('logout') }}">
-                            @csrf
-                            <x-button type="submit" variant="outline" size="sm">
-                                Sair
-                            </x-button>
-                        </form>
-                    </div>
-                @endif
+                <button
+                    type="button"
+                    class="btn btn-outline btn-sm sidebar-toggle"
+                    data-sidebar-toggle
+                    aria-controls="admin-sidebar"
+                    aria-expanded="false"
+                >
+                    <x-icon name="menu" />
+                    <span>Menu</span>
+                </button>
             </header>
 
             <main class="admin-main">

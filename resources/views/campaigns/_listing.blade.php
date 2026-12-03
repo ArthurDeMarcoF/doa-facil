@@ -1,9 +1,12 @@
 @php($hasFilters = $search !== '' || $institutionId !== null || $city !== '')
 
-<form class="filter-bar" method="get" action="{{ $listingUrl }}#campanhas" aria-label="Filtrar campanhas">
-    <x-field class="filter-group" label="Pesquisar campanhas" name="search">
-        <input class="form-control" id="search" name="search" type="search"
-            placeholder="Título ou item necessário" maxlength="160" value="{{ $search }}">
+<form class="filter-bar filter-bar-public" method="get" action="{{ $listingUrl }}#campanhas" aria-label="Filtrar campanhas">
+    <x-field class="filter-group filter-group-search" label="Pesquisar campanhas" name="search">
+        <span class="input-icon">
+            <x-icon name="search" />
+            <input class="form-control" id="search" name="search" type="search"
+                placeholder="Título ou item necessário" maxlength="160" value="{{ $search }}">
+        </span>
     </x-field>
 
     <x-field class="filter-group" label="Instituição" name="institution_id">
@@ -36,9 +39,16 @@
 
 @if ($campaigns->isEmpty())
     <x-empty-state
-        :title="$hasFilters ? 'Nenhuma campanha encontrada' : 'Nenhuma campanha disponível'"
-        :description="$hasFilters ? 'Experimente outro termo ou ajuste os filtros.' : 'As campanhas abertas vão aparecer aqui.'"
-    />
+        :icon="$hasFilters ? 'search' : 'megaphone'"
+        :title="$hasFilters ? 'Nenhuma campanha encontrada' : 'Nenhuma campanha disponível no momento'"
+        :description="$hasFilters ? 'Tente buscar por outro termo ou ajuste os filtros selecionados.' : 'Assim que novas campanhas solidárias forem publicadas, elas aparecerão aqui.'"
+    >
+        @if ($hasFilters)
+            <x-button :href="$listingUrl.'#campanhas'" variant="outline" size="sm">
+                Limpar filtros
+            </x-button>
+        @endif
+    </x-empty-state>
 @else
     <div class="campaign-grid">
         @foreach ($campaigns as $campaign)
