@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Campaign extends Model
 {
+    public const MAX_GALLERY_IMAGES = 8;
+
     protected $fillable = [
         'institution_id',
         'title',
@@ -56,5 +58,10 @@ class Campaign extends Model
     public function donations(): HasMany
     {
         return $this->hasMany(Donation::class);
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(CampaignImage::class)->orderBy('position');
     }
 }

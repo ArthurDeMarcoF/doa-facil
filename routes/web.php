@@ -24,6 +24,10 @@ Route::middleware('cache.headers:private;no_store')->group(function (): void {
     Route::get('/campanhas/{campaign}/imagem', [PublicCampaignController::class, 'image'])
         ->whereNumber('campaign')
         ->name('campaigns.image');
+    Route::get('/campanhas/{campaign}/galeria/{image}', [PublicCampaignController::class, 'galleryImage'])
+        ->whereNumber(['campaign', 'image'])
+        ->scopeBindings()
+        ->name('campaigns.gallery.image');
     Route::get('/campanhas/{campaign}/doar', [PublicCampaignController::class, 'donate'])
         ->whereNumber('campaign')
         ->name('campaigns.donate');
@@ -46,6 +50,11 @@ Route::middleware(['auth', 'cache.headers:no_store'])->group(function (): void {
     Route::put('/perfil/senha', [ProfileController::class, 'updatePassword'])
         ->middleware('throttle:6,1')
         ->name('profile.password');
+    Route::post('/perfil/foto', [ProfileController::class, 'updateAvatar'])
+        ->middleware('throttle:6,1,profile-avatar:')
+        ->name('profile.avatar.update');
+    Route::delete('/perfil/foto', [ProfileController::class, 'destroyAvatar'])
+        ->name('profile.avatar.destroy');
     Route::view('/preferencias', 'account.preferences')->name('preferences');
 
     Route::view('/admin', 'dashboard', ['title' => 'Painel do administrador'])
@@ -109,6 +118,10 @@ Route::middleware(['auth', 'cache.headers:no_store'])->group(function (): void {
         ->name('users.index');
     Route::post('/usuarios', [UserController::class, 'store'])
         ->name('users.store');
+    Route::get('/usuarios/{user}/foto', [ProfileController::class, 'avatar'])
+        ->whereNumber('user')
+        ->withoutMiddleware('cache.headers:no_store')
+        ->name('users.avatar');
     Route::match(['put', 'patch'], '/usuarios/{user}', [UserController::class, 'update'])
         ->whereNumber('user')
         ->name('users.update');
@@ -129,5 +142,7 @@ Route::middleware(['auth', 'cache.headers:no_store'])->group(function (): void {
                 ->whereNumber('campaign')->can('update', 'campaign')->name('update');
             Route::get('/{campaign}/imagem', [CampaignController::class, 'image'])
                 ->whereNumber('campaign')->can('update', 'campaign')->name('image');
+            Route::get('/{campaign}/galeria/{image}', [CampaignController::class, 'galleryImage'])
+                ->whereNumber(['campaign', 'image'])->scopeBindings()->can('update', 'campaign')->name('gallery.image');
         });
 });

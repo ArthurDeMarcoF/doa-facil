@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
 use App\Models\Campaign;
+use App\Models\CampaignImage;
 use App\Models\Donation;
 use App\Models\Institution;
 use App\Services\CampaignStorage;
@@ -84,7 +85,7 @@ class PublicCampaignController extends Controller
         }
 
         return view('campaigns.show', [
-            'campaign' => $campaign->load('institution:id,name,city,state,email,phone,address'),
+            'campaign' => $campaign->load('institution:id,name,city,state,email,phone,address', 'images'),
             'canCreateDonation' => auth()->user()?->hasRole(UserRole::Donor) ?? false,
             'units' => DonationController::UNITS,
             'registeredDonation' => $registeredDonation,
@@ -96,6 +97,13 @@ class PublicCampaignController extends Controller
         Gate::authorize('viewPublic', $campaign);
 
         return $storage->imageResponse($campaign) ?? redirect(asset('icons/icon-192.png'));
+    }
+
+    public function galleryImage(Campaign $campaign, CampaignImage $image, CampaignStorage $storage): StreamedResponse
+    {
+        Gate::authorize('viewPublic', $campaign);
+
+        return $storage->imageResponse($image) ?? abort(404);
     }
 
     public function donate(Request $request, Campaign $campaign): RedirectResponse

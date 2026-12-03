@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Services\UserAvatarStorage;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -10,6 +12,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProfileController extends Controller
 {
@@ -83,5 +86,41 @@ class ProfileController extends Controller
         $request->session()->regenerate();
 
         return to_route('profile.edit')->with('success', 'Senha alterada com sucesso.');
+    }
+
+    public function updateAvatar(Request $request, UserAvatarStorage $storage): RedirectResponse
+    {
+        $data = $request->validate([
+            'avatar' => [
+                'bail', 'required', 'file', 'max:2048', 'image',
+                'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp',
+                'dimensions:min_width=96,min_height=96,max_width=4096,max_height=4096',
+            ],
+        ], [
+            'avatar.required' => 'Selecione uma foto de perfil.',
+            'avatar.file' => 'Selecione um arquivo de imagem.',
+            'avatar.uploaded' => 'Envie uma foto de até 2 MB.',
+            'avatar.max' => 'A foto deve ter até 2 MB.',
+            'avatar.image' => 'Envie uma imagem JPG, PNG ou WebP.',
+            'avatar.mimes' => 'Envie uma imagem JPG, PNG ou WebP.',
+            'avatar.extensions' => 'Use um arquivo com extensão JPG, JPEG, PNG ou WebP.',
+            'avatar.dimensions' => 'A foto deve ter de 96 a 4096 pixels de largura e altura.',
+        ]);
+
+        $storage->save($request->user(), $data['avatar']);
+
+        return to_route('profile.edit')->with('success', 'Foto de perfil atualizada.');
+    }
+
+    public function destroyAvatar(Request $request, UserAvatarStorage $storage): RedirectResponse
+    {
+        $storage->save($request->user(), null);
+
+        return to_route('profile.edit')->with('success', 'Foto de perfil removida.');
+    }
+
+    public function avatar(User $user, UserAvatarStorage $storage): StreamedResponse
+    {
+        return $storage->response($user) ?? abort(404);
     }
 }
