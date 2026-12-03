@@ -182,7 +182,7 @@ class DonationController extends Controller
                 fn (Builder $query, string $endDate) => $query->whereDate('created_at', '<=', $endDate),
             )
             ->with([
-                'donor:id,name,email',
+                'donor:id,name,email,avatar,updated_at',
                 'campaign:id,institution_id,title,status',
                 'campaign.institution:id,name,city,state',
                 'receiver:id,name',
@@ -211,7 +211,7 @@ class DonationController extends Controller
         Gate::authorize('view', $donation);
 
         $donation->loadMissing([
-            'donor:id,name,email',
+            'donor:id,name,email,avatar,updated_at',
             'campaign.institution:id,name,city,state,address,phone,email',
             'receiver:id,name',
         ]);
