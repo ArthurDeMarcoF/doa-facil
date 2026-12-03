@@ -8,11 +8,6 @@
         UserRole::Donor => 'Doador',
         default => 'Usuário',
     };
-    $initials = collect(preg_split('/\s+/', trim((string) $currentUser?->name)))
-        ->filter()
-        ->take(2)
-        ->map(fn (string $part) => mb_strtoupper(mb_substr($part, 0, 1)))
-        ->implode('');
 @endphp
 <!doctype html>
 <html lang="pt-BR">
@@ -125,7 +120,7 @@
             @if ($currentUser)
                 <details class="account-menu" data-account-menu>
                     <summary class="account-trigger" aria-label="Abrir menu da conta">
-                        <span class="account-avatar" aria-hidden="true">{{ $initials }}</span>
+                        <x-avatar :user="$currentUser" size="md" />
                         <span class="account-meta">
                             <span class="account-name">{{ $currentUser->name }}</span>
                             <span class="account-role">{{ $roleLabel }}</span>
@@ -135,8 +130,11 @@
 
                     <div class="account-panel">
                         <div class="account-panel-header">
-                            <span class="account-name">{{ $currentUser->name }}</span>
-                            <span class="account-email">{{ $currentUser->email }}</span>
+                            <x-avatar :user="$currentUser" size="sm" />
+                            <div class="account-panel-identity">
+                                <span class="account-name">{{ $currentUser->name }}</span>
+                                <span class="account-email">{{ $currentUser->email }}</span>
+                            </div>
                         </div>
 
                         <nav class="account-panel-links" aria-label="Conta">
@@ -193,11 +191,16 @@
 
             <main class="admin-main">
                 <header class="page-header">
-                    <div>
-                        <h1 class="page-title" id="page-title">{{ $title ?? 'Painel' }}</h1>
-                        @if (! empty($subtitle))
-                            <p class="page-subtitle">{{ $subtitle }}</p>
+                    <div class="page-header-lead">
+                        @hasSection('header-leading')
+                            @yield('header-leading')
                         @endif
+                        <div class="page-header-copy">
+                            <h1 class="page-title" id="page-title">{{ $title ?? 'Painel' }}</h1>
+                            @if (! empty($subtitle))
+                                <p class="page-subtitle">{{ $subtitle }}</p>
+                            @endif
+                        </div>
                     </div>
 
                     @hasSection('header-actions')

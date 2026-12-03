@@ -131,10 +131,15 @@
                 @endphp
                 <tr class="is-clickable" data-href="{{ $detailUrl }}" tabindex="0">
                     <td>
-                        <a class="table-primary-link" href="{{ $detailUrl }}">
-                            {{ $donation->donor->name }}
-                        </a>
-                        <span class="table-secondary-text">{{ $donation->donor->email }}</span>
+                        <div class="user-cell">
+                            <x-avatar :user="$donation->donor" size="sm" />
+                            <div>
+                                <a class="table-primary-link" href="{{ $detailUrl }}">
+                                    {{ $donation->donor->name }}
+                                </a>
+                                <span class="table-secondary-text">{{ $donation->donor->email }}</span>
+                            </div>
+                        </div>
                     </td>
                     <td>
                         {{ $donation->campaign->title }}

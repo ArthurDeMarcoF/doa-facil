@@ -181,16 +181,11 @@
             @foreach ($users as $listedUser)
                 @php
                     $isSelf = auth()->id() === $listedUser->id;
-                    $userInitials = collect(preg_split('/\s+/', trim((string) $listedUser->name)))
-                        ->filter()
-                        ->take(2)
-                        ->map(fn (string $part) => mb_strtoupper(mb_substr($part, 0, 1)))
-                        ->implode('');
                 @endphp
                 <tr>
                     <td>
                         <div class="user-cell">
-                            <span class="user-avatar-sm" aria-hidden="true">{{ $userInitials }}</span>
+                            <x-avatar :user="$listedUser" size="sm" />
                             <div>
                                 <strong>{{ $listedUser->name }}</strong>
                                 <span class="table-secondary-text">{{ $listedUser->email }}</span>

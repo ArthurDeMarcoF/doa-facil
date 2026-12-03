@@ -728,9 +728,1317 @@ const initCustomSelects = () => {
     });
 };
 
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_IMAGE_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
+
+const formatFileSize = (bytes) => {
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+
+    if (bytes < 1024 * 1024) {
+        return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+
+    return `${(bytes / (1024 * 1024)).toFixed(2).replace('.', ',')} MB`;
+};
+
+const validateImageFile = (file, { maxSize = 2097152, sizeErrorMessage = 'A imagem deve ter até 2 MB.' } = {}) => {
+    if (!file) {
+        return 'Selecione um arquivo de imagem.';
+    }
+
+    const validType = file.type ? ALLOWED_IMAGE_TYPES.has(file.type) : true;
+    const validExt = ALLOWED_IMAGE_EXTENSIONS.test(file.name || '');
+
+    if (!validType || !validExt) {
+        return 'Envie uma imagem JPG, PNG ou WebP.';
+    }
+
+    if (file.size > maxSize) {
+        return sizeErrorMessage;
+    }
+
+    return null;
+};
+
+const readImageDimensions = (objectUrl) => new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+        resolve({ ok: true, width: img.naturalWidth, height: img.naturalHeight });
+    };
+    img.onerror = () => {
+        resolve({ ok: false, width: 0, height: 0 });
+    };
+    img.src = objectUrl;
+});
+
+const syncInputFiles = (input, files) => {
+    if (typeof DataTransfer === 'undefined') {
+        return;
+    }
+
+    const transfer = new DataTransfer();
+    files.forEach((file) => {
+        transfer.items.add(file);
+    });
+    input.files = transfer.files;
+};
+
+const bindDropzone = (element, onFiles) => {
+    if (!element) {
+        return;
+    }
+
+    let dragDepth = 0;
+
+    element.addEventListener('dragenter', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        dragDepth += 1;
+        element.classList.add('is-dragover');
+    });
+
+    element.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = 'copy';
+        }
+    });
+
+    element.addEventListener('dragleave', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) {
+            element.classList.remove('is-dragover');
+        }
+    });
+
+    element.addEventListener('drop', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        dragDepth = 0;
+        element.classList.remove('is-dragover');
+        onFiles(event.dataTransfer?.files);
+    });
+};
+
+const initConfirmForms = () => {
+    document.querySelectorAll('form[data-confirm-form]').forEach((form) => {
+        const trigger = form.querySelector('[data-confirm-trigger]');
+        const panel = form.querySelector('[data-confirm-panel]');
+        const acceptBtn = form.querySelector('[data-confirm-accept]');
+        const cancelBtn = form.querySelector('[data-confirm-cancel]');
+
+        if (!trigger || !panel || !acceptBtn || !cancelBtn) {
+            return;
+        }
+
+        const closePanel = (returnFocus = false) => {
+            panel.hidden = true;
+            trigger.hidden = false;
+            trigger.setAttribute('aria-expanded', 'false');
+
+            if (returnFocus) {
+                trigger.focus();
+            }
+        };
+
+        const openPanel = () => {
+            trigger.hidden = true;
+            trigger.setAttribute('aria-expanded', 'true');
+            panel.hidden = false;
+            cancelBtn.focus();
+        };
+
+        form.addEventListener('submit', (event) => {
+            if (form.dataset.confirmed === 'true') {
+                return;
+            }
+
+            event.preventDefault();
+            openPanel();
+        });
+
+        acceptBtn.addEventListener('click', () => {
+            form.dataset.confirmed = 'true';
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            } else {
+                form.submit();
+            }
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            closePanel(true);
+        });
+
+        panel.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closePanel(true);
+            }
+        });
+
+        form.addEventListener('close-confirm', () => {
+            if (!panel.hidden) {
+                closePanel(false);
+            }
+        });
+    });
+};
+
+const initAvatarUploader = () => {
+    const root = document.querySelector('[data-avatar-uploader]');
+
+    if (!root) {
+        return;
+    }
+
+    const dropzone = root.querySelector('[data-avatar-dropzone]');
+    const previewEl = root.querySelector('[data-avatar-preview]');
+    const previewBadge = root.querySelector('[data-avatar-preview-badge]');
+    const fileMeta = root.querySelector('[data-avatar-file-meta]');
+    const input = root.querySelector('[data-avatar-input]');
+    const triggerBtn = root.querySelector('[data-avatar-trigger]');
+    const pendingActions = root.querySelector('[data-avatar-pending-actions]');
+    const cancelBtn = root.querySelector('[data-avatar-cancel]');
+    const feedbackEl = root.querySelector('[data-avatar-feedback]');
+    const errorEl = root.querySelector('[data-avatar-error]');
+    const removeForm = root.querySelector('[data-confirm-form]');
+
+    if (!dropzone || !previewEl || !input || !triggerBtn || !pendingActions || !cancelBtn) {
+        return;
+    }
+
+    const maxSize = Number(root.dataset.maxSize) || 2097152;
+    const minDimension = Number(root.dataset.minDimension) || 96;
+    const maxDimension = Number(root.dataset.maxDimension) || 4096;
+    const initialSrc = root.dataset.initialSrc || '';
+    const initialInitials = root.dataset.initialInitials || '?';
+    const userName = root.dataset.userName || 'usuário';
+
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = input.accept;
+
+    let pendingUrl = null;
+    let pendingFile = null;
+    let isSyncing = false;
+
+    const showError = (message) => {
+        if (!errorEl) {
+            return;
+        }
+
+        errorEl.textContent = message;
+        errorEl.hidden = !message;
+    };
+
+    const showFeedback = (message) => {
+        if (!feedbackEl) {
+            return;
+        }
+
+        feedbackEl.textContent = message;
+        feedbackEl.hidden = !message;
+    };
+
+    const renderAvatar = (src) => {
+        previewEl.innerHTML = '';
+
+        if (src) {
+            const img = document.createElement('img');
+            img.className = 'avatar-img';
+            img.src = src;
+            img.alt = `Foto de perfil de ${userName}`;
+            previewEl.classList.add('has-image');
+            previewEl.appendChild(img);
+        } else {
+            const span = document.createElement('span');
+            span.className = 'avatar-initials';
+            span.setAttribute('aria-hidden', 'true');
+            span.textContent = initialInitials;
+            previewEl.classList.remove('has-image');
+            previewEl.appendChild(span);
+        }
+    };
+
+    const clearPending = (announce = false, focusTrigger = false) => {
+        if (pendingUrl) {
+            URL.revokeObjectURL(pendingUrl);
+            pendingUrl = null;
+        }
+
+        pendingFile = null;
+        isSyncing = true;
+        syncInputFiles(input, []);
+        input.value = '';
+        isSyncing = false;
+
+        renderAvatar(initialSrc);
+
+        if (previewBadge) {
+            previewBadge.hidden = true;
+        }
+
+        if (fileMeta) {
+            fileMeta.textContent = '';
+            fileMeta.hidden = true;
+        }
+
+        pendingActions.hidden = true;
+        showError('');
+        showFeedback(announce ? 'Seleção de foto cancelada.' : '');
+
+        if (focusTrigger) {
+            triggerBtn.focus();
+        }
+    };
+
+    const handleFile = async (file) => {
+        showError('');
+        showFeedback('');
+
+        const validationError = validateImageFile(file, {
+            maxSize,
+            sizeErrorMessage: 'A foto deve ter até 2 MB.',
+        });
+
+        if (validationError) {
+            showError(validationError);
+            isSyncing = true;
+            syncInputFiles(input, pendingFile ? [pendingFile] : []);
+            isSyncing = false;
+
+            return;
+        }
+
+        const blobUrl = URL.createObjectURL(file);
+        const dims = await readImageDimensions(blobUrl);
+
+        if (!dims.ok) {
+            URL.revokeObjectURL(blobUrl);
+            showError('Envie uma imagem JPG, PNG ou WebP.');
+            isSyncing = true;
+            syncInputFiles(input, pendingFile ? [pendingFile] : []);
+            isSyncing = false;
+
+            return;
+        }
+
+        if (
+            dims.width < minDimension
+            || dims.height < minDimension
+            || dims.width > maxDimension
+            || dims.height > maxDimension
+        ) {
+            URL.revokeObjectURL(blobUrl);
+            showError(`A foto deve ter de ${minDimension} a ${maxDimension} pixels de largura e altura.`);
+            isSyncing = true;
+            syncInputFiles(input, pendingFile ? [pendingFile] : []);
+            isSyncing = false;
+
+            return;
+        }
+
+        if (pendingUrl) {
+            URL.revokeObjectURL(pendingUrl);
+        }
+
+        pendingUrl = blobUrl;
+        pendingFile = file;
+
+        isSyncing = true;
+        syncInputFiles(input, [file]);
+        isSyncing = false;
+
+        if (removeForm) {
+            removeForm.dispatchEvent(new CustomEvent('close-confirm'));
+        }
+
+        renderAvatar(blobUrl);
+
+        if (previewBadge) {
+            previewBadge.hidden = false;
+        }
+
+        if (fileMeta) {
+            fileMeta.textContent = `${file.name} • ${formatFileSize(file.size)} (${dims.width}×${dims.height} px)`;
+            fileMeta.hidden = false;
+        }
+
+        pendingActions.hidden = false;
+        showFeedback(`Pré-visualização pronta: ${file.name}. Clique em Salvar foto para aplicar.`);
+    };
+
+    triggerBtn.addEventListener('click', () => {
+        picker.value = '';
+        picker.click();
+    });
+
+    picker.addEventListener('change', () => {
+        if (picker.files && picker.files[0]) {
+            handleFile(picker.files[0]);
+        }
+    });
+
+    input.addEventListener('change', () => {
+        if (isSyncing) {
+            return;
+        }
+
+        if (input.files && input.files[0]) {
+            handleFile(input.files[0]);
+        }
+    });
+
+    cancelBtn.addEventListener('click', () => {
+        clearPending(true, true);
+    });
+
+    bindDropzone(dropzone, (files) => {
+        if (files && files[0]) {
+            handleFile(files[0]);
+        }
+    });
+
+    window.addEventListener('beforeunload', () => {
+        if (pendingUrl) {
+            URL.revokeObjectURL(pendingUrl);
+        }
+    });
+};
+
+const initCampaignCoverUploader = () => {
+    const root = document.querySelector('[data-cover-uploader]');
+
+    if (!root) {
+        return;
+    }
+
+    const dropzone = root.querySelector('[data-cover-dropzone]');
+    const input = root.querySelector('[data-cover-input]');
+    const removeInput = root.querySelector('[data-cover-remove-input]');
+    const previewWrap = root.querySelector('[data-cover-preview-wrap]');
+    const previewImg = root.querySelector('[data-cover-preview]');
+    const pill = root.querySelector('[data-cover-pill]');
+    const removedOverlay = root.querySelector('[data-cover-removed-overlay]');
+    const emptyTrigger = root.querySelector('[data-cover-empty-trigger]');
+    const triggerBtn = root.querySelector('[data-cover-trigger]');
+    const triggerLabel = root.querySelector('[data-cover-trigger-label]');
+    const removeBtn = root.querySelector('[data-cover-remove]');
+    const undoBtn = root.querySelector('[data-cover-undo]');
+    const discardBtn = root.querySelector('[data-cover-discard]');
+    const metaEl = root.querySelector('[data-cover-meta]');
+    const feedbackEl = root.querySelector('[data-cover-feedback]');
+    const errorEl = root.querySelector('[data-cover-error]');
+
+    if (!dropzone || !input || !removeInput || !previewWrap || !previewImg || !emptyTrigger || !triggerBtn) {
+        return;
+    }
+
+    const maxSize = Number(root.dataset.maxSize) || 2097152;
+    const maxDimension = Number(root.dataset.maxDimension) || 4096;
+    const hasExisting = root.dataset.hasExisting === 'true';
+    const existingUrl = root.dataset.existingUrl || '';
+
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = input.accept;
+
+    let pendingUrl = null;
+    let pendingFile = null;
+    let isMarkedRemoved = removeInput.value === '1';
+    let isSyncing = false;
+
+    const showError = (message) => {
+        if (!errorEl) {
+            return;
+        }
+
+        errorEl.textContent = message;
+        errorEl.hidden = !message;
+    };
+
+    const showFeedback = (message) => {
+        if (!feedbackEl) {
+            return;
+        }
+
+        feedbackEl.textContent = message;
+        feedbackEl.hidden = !message;
+    };
+
+    const syncView = () => {
+        if (pendingUrl) {
+            dropzone.classList.add('has-preview');
+            dropzone.classList.remove('is-removed');
+            previewWrap.hidden = false;
+            emptyTrigger.hidden = true;
+            if (removedOverlay) {
+                removedOverlay.hidden = true;
+            }
+            previewImg.src = pendingUrl;
+            if (pill) {
+                pill.textContent = 'Nova capa';
+            }
+            if (triggerLabel) {
+                triggerLabel.textContent = 'Trocar capa';
+            }
+            if (removeBtn) {
+                removeBtn.hidden = true;
+            }
+            if (undoBtn) {
+                undoBtn.hidden = true;
+            }
+            if (discardBtn) {
+                discardBtn.hidden = false;
+            }
+            removeInput.value = '0';
+
+            return;
+        }
+
+        if (metaEl) {
+            metaEl.textContent = '';
+            metaEl.hidden = true;
+        }
+
+        if (hasExisting && isMarkedRemoved) {
+            dropzone.classList.remove('has-preview');
+            dropzone.classList.add('is-removed');
+            previewWrap.hidden = false;
+            emptyTrigger.hidden = true;
+            if (removedOverlay) {
+                removedOverlay.hidden = false;
+            }
+            previewImg.src = existingUrl;
+            if (pill) {
+                pill.textContent = 'Será removida ao salvar';
+            }
+            if (triggerLabel) {
+                triggerLabel.textContent = 'Trocar capa';
+            }
+            if (removeBtn) {
+                removeBtn.hidden = true;
+            }
+            if (undoBtn) {
+                undoBtn.hidden = false;
+            }
+            if (discardBtn) {
+                discardBtn.hidden = true;
+            }
+            removeInput.value = '1';
+
+            return;
+        }
+
+        if (hasExisting) {
+            dropzone.classList.add('has-preview');
+            dropzone.classList.remove('is-removed');
+            previewWrap.hidden = false;
+            emptyTrigger.hidden = true;
+            if (removedOverlay) {
+                removedOverlay.hidden = true;
+            }
+            previewImg.src = existingUrl;
+            if (pill) {
+                pill.textContent = 'Capa atual';
+            }
+            if (triggerLabel) {
+                triggerLabel.textContent = 'Trocar capa';
+            }
+            if (removeBtn) {
+                removeBtn.hidden = false;
+            }
+            if (undoBtn) {
+                undoBtn.hidden = true;
+            }
+            if (discardBtn) {
+                discardBtn.hidden = true;
+            }
+            removeInput.value = '0';
+
+            return;
+        }
+
+        dropzone.classList.remove('has-preview', 'is-removed');
+        previewWrap.hidden = true;
+        emptyTrigger.hidden = false;
+        if (removedOverlay) {
+            removedOverlay.hidden = true;
+        }
+        if (triggerLabel) {
+            triggerLabel.textContent = 'Escolher capa';
+        }
+        if (removeBtn) {
+            removeBtn.hidden = true;
+        }
+        if (undoBtn) {
+            undoBtn.hidden = true;
+        }
+        if (discardBtn) {
+            discardBtn.hidden = true;
+        }
+        removeInput.value = '0';
+    };
+
+    const handleCoverFile = async (file) => {
+        showError('');
+        showFeedback('');
+
+        const validationError = validateImageFile(file, {
+            maxSize,
+            sizeErrorMessage: 'A imagem deve ter até 2 MB.',
+        });
+
+        if (validationError) {
+            showError(validationError);
+            isSyncing = true;
+            syncInputFiles(input, pendingFile ? [pendingFile] : []);
+            isSyncing = false;
+
+            return;
+        }
+
+        const blobUrl = URL.createObjectURL(file);
+        const dims = await readImageDimensions(blobUrl);
+
+        if (!dims.ok) {
+            URL.revokeObjectURL(blobUrl);
+            showError('Envie uma imagem JPG, PNG ou WebP.');
+            isSyncing = true;
+            syncInputFiles(input, pendingFile ? [pendingFile] : []);
+            isSyncing = false;
+
+            return;
+        }
+
+        if (dims.width > maxDimension || dims.height > maxDimension) {
+            URL.revokeObjectURL(blobUrl);
+            showError(`Use uma imagem com no máximo ${maxDimension} pixels de largura e altura.`);
+            isSyncing = true;
+            syncInputFiles(input, pendingFile ? [pendingFile] : []);
+            isSyncing = false;
+
+            return;
+        }
+
+        if (pendingUrl) {
+            URL.revokeObjectURL(pendingUrl);
+        }
+
+        pendingUrl = blobUrl;
+        pendingFile = file;
+        isMarkedRemoved = false;
+
+        isSyncing = true;
+        syncInputFiles(input, [file]);
+        isSyncing = false;
+
+        if (metaEl) {
+            metaEl.textContent = `${file.name} • ${formatFileSize(file.size)}`;
+            metaEl.hidden = false;
+        }
+
+        syncView();
+        showFeedback(`Nova imagem de capa pronta para envio: ${file.name}.`);
+    };
+
+    const openPicker = () => {
+        picker.value = '';
+        picker.click();
+    };
+
+    emptyTrigger.addEventListener('click', openPicker);
+    triggerBtn.addEventListener('click', openPicker);
+
+    picker.addEventListener('change', () => {
+        if (picker.files && picker.files[0]) {
+            handleCoverFile(picker.files[0]);
+        }
+    });
+
+    input.addEventListener('change', () => {
+        if (isSyncing) {
+            return;
+        }
+
+        if (input.files && input.files[0]) {
+            handleCoverFile(input.files[0]);
+        }
+    });
+
+    if (removeBtn) {
+        removeBtn.addEventListener('click', () => {
+            showError('');
+            isMarkedRemoved = true;
+            syncView();
+            showFeedback('Imagem de capa marcada para remoção ao salvar.');
+            if (undoBtn) {
+                undoBtn.focus();
+            }
+        });
+    }
+
+    if (undoBtn) {
+        undoBtn.addEventListener('click', () => {
+            showError('');
+            isMarkedRemoved = false;
+            syncView();
+            showFeedback('Remoção da imagem de capa desfeita.');
+            if (removeBtn) {
+                removeBtn.focus();
+            }
+        });
+    }
+
+    if (discardBtn) {
+        discardBtn.addEventListener('click', () => {
+            if (pendingUrl) {
+                URL.revokeObjectURL(pendingUrl);
+                pendingUrl = null;
+            }
+
+            pendingFile = null;
+            isMarkedRemoved = false;
+            isSyncing = true;
+            syncInputFiles(input, []);
+            input.value = '';
+            isSyncing = false;
+
+            showError('');
+            syncView();
+            showFeedback('Seleção de nova capa descartada.');
+            triggerBtn.focus();
+        });
+    }
+
+    bindDropzone(dropzone, (files) => {
+        if (files && files[0]) {
+            handleCoverFile(files[0]);
+        }
+    });
+
+    window.addEventListener('beforeunload', () => {
+        if (pendingUrl) {
+            URL.revokeObjectURL(pendingUrl);
+        }
+    });
+
+    syncView();
+};
+
+const initCampaignGalleryManager = () => {
+    const root = document.querySelector('[data-gallery-manager]');
+
+    if (!root) {
+        return;
+    }
+
+    const maxImages = Number(root.dataset.maxImages) || 8;
+    const maxSize = Number(root.dataset.maxSize) || 2097152;
+    const maxDimension = Number(root.dataset.maxDimension) || 4096;
+
+    const dropzone = root.querySelector('[data-gallery-dropzone]');
+    const grid = root.querySelector('[data-gallery-grid]');
+    const input = root.querySelector('[data-gallery-input]');
+    const addTile = root.querySelector('[data-gallery-add-tile]');
+    const addTrigger = root.querySelector('[data-gallery-add-trigger]');
+    const addLabel = root.querySelector('[data-gallery-add-label]');
+    const addHint = root.querySelector('[data-gallery-add-hint]');
+    const counterEl = root.querySelector('[data-gallery-counter]');
+    const countEl = root.querySelector('[data-gallery-count]');
+    const feedbackEl = root.querySelector('[data-gallery-feedback]');
+    const errorEl = root.querySelector('[data-gallery-error]');
+
+    if (!dropzone || !grid || !input || !addTile || !addTrigger || !counterEl || !countEl) {
+        return;
+    }
+
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.multiple = true;
+    picker.accept = input.accept;
+
+    let pendingItems = [];
+    let nextPendingId = 1;
+    let isSyncing = false;
+
+    const showError = (message) => {
+        if (!errorEl) {
+            return;
+        }
+
+        errorEl.textContent = message;
+        errorEl.hidden = !message;
+    };
+
+    const showFeedback = (message) => {
+        if (!feedbackEl) {
+            return;
+        }
+
+        feedbackEl.textContent = message;
+        feedbackEl.hidden = !message;
+    };
+
+    const getExistingKeptCount = () => {
+        let kept = 0;
+
+        grid.querySelectorAll('[data-gallery-existing]').forEach((tile) => {
+            const checkbox = tile.querySelector('[data-gallery-remove-checkbox]');
+
+            if (checkbox && !checkbox.checked) {
+                kept += 1;
+            }
+        });
+
+        return kept;
+    };
+
+    const getActiveCount = () => getExistingKeptCount() + pendingItems.length;
+
+    const syncGalleryInput = () => {
+        isSyncing = true;
+        syncInputFiles(input, pendingItems.map((item) => item.file));
+        isSyncing = false;
+    };
+
+    const updateCounterAndLimits = () => {
+        const count = getActiveCount();
+        const atLimit = count >= maxImages;
+
+        countEl.textContent = String(count);
+        counterEl.classList.toggle('is-limit', atLimit);
+        addTrigger.disabled = atLimit;
+
+        if (addLabel) {
+            addLabel.textContent = atLimit ? `Limite de ${maxImages} atingido` : 'Adicionar imagens';
+        }
+
+        if (addHint) {
+            addHint.textContent = atLimit ? 'Remova uma imagem para liberar espaço' : 'Arraste ou clique';
+        }
+    };
+
+    const createPendingTile = (item) => {
+        const tile = document.createElement('div');
+        tile.className = 'gallery-tile is-pending';
+        tile.dataset.galleryPending = String(item.id);
+
+        const img = document.createElement('img');
+        img.className = 'gallery-tile-img';
+        img.src = item.url;
+        img.alt = `Pré-visualização de ${item.file.name}`;
+        img.decoding = 'async';
+
+        const badge = document.createElement('span');
+        badge.className = 'gallery-tile-badge';
+        badge.textContent = 'Nova';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'gallery-tile-remove';
+        removeBtn.setAttribute('aria-label', `Remover ${item.file.name} da galeria`);
+        removeBtn.title = 'Remover imagem';
+        removeBtn.appendChild(createSvgIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', 'icon'));
+
+        removeBtn.addEventListener('click', () => {
+            URL.revokeObjectURL(item.url);
+            pendingItems = pendingItems.filter((entry) => entry.id !== item.id);
+            tile.remove();
+            syncGalleryInput();
+            updateCounterAndLimits();
+            showError('');
+            showFeedback(`${item.file.name} removida da fila de envio.`);
+            if (!addTrigger.disabled) {
+                addTrigger.focus();
+            }
+        });
+
+        const caption = document.createElement('span');
+        caption.className = 'gallery-tile-caption';
+        caption.textContent = item.file.name;
+
+        tile.append(img, badge, removeBtn, caption);
+
+        return tile;
+    };
+
+    const addGalleryFiles = async (fileList) => {
+        const files = Array.from(fileList ?? []);
+
+        if (files.length === 0) {
+            return;
+        }
+
+        showError('');
+        showFeedback('');
+
+        const remaining = maxImages - getActiveCount();
+
+        if (remaining <= 0) {
+            showError(`A galeria aceita no máximo ${maxImages} imagens. Remova alguma imagem para adicionar outra.`);
+            syncGalleryInput();
+
+            return;
+        }
+
+        const accepted = [];
+        const errors = [];
+        let overflowCount = 0;
+
+        for (const file of files) {
+            const validationError = validateImageFile(file, {
+                maxSize,
+                sizeErrorMessage: 'A imagem deve ter até 2 MB.',
+            });
+
+            if (validationError) {
+                errors.push(`${file.name}: ${validationError}`);
+                continue;
+            }
+
+            if (accepted.length >= remaining) {
+                overflowCount += 1;
+                continue;
+            }
+
+            const blobUrl = URL.createObjectURL(file);
+            const dims = await readImageDimensions(blobUrl);
+
+            if (!dims.ok) {
+                URL.revokeObjectURL(blobUrl);
+                errors.push(`${file.name}: Envie uma imagem JPG, PNG ou WebP.`);
+                continue;
+            }
+
+            if (dims.width > maxDimension || dims.height > maxDimension) {
+                URL.revokeObjectURL(blobUrl);
+                errors.push(`${file.name}: Use uma imagem de até ${maxDimension}×${maxDimension} px.`);
+                continue;
+            }
+
+            accepted.push({ id: nextPendingId++, file, url: blobUrl });
+        }
+
+        accepted.forEach((item) => {
+            const tile = createPendingTile(item);
+            item.el = tile;
+            pendingItems.push(item);
+            grid.insertBefore(tile, addTile);
+        });
+
+        syncGalleryInput();
+        updateCounterAndLimits();
+
+        if (overflowCount > 0) {
+            errors.push(
+                `Limite de ${maxImages} imagens atingido. ${overflowCount} ${overflowCount === 1 ? 'arquivo excedente não foi adicionado' : 'arquivos excedentes não foram adicionados'}.`,
+            );
+        }
+
+        if (errors.length > 0) {
+            showError(errors.join(' '));
+        }
+
+        if (accepted.length > 0) {
+            showFeedback(
+                `${accepted.length} ${accepted.length === 1 ? 'imagem adicionada' : 'imagens adicionadas'} à galeria (${getActiveCount()} de ${maxImages}).`,
+            );
+        }
+    };
+
+    grid.querySelectorAll('[data-gallery-existing]').forEach((tile) => {
+        const checkbox = tile.querySelector('[data-gallery-remove-checkbox]');
+        const removeBtn = tile.querySelector('[data-gallery-mark-remove]');
+        const undoBtn = tile.querySelector('[data-gallery-undo-remove]');
+        const overlay = tile.querySelector('[data-gallery-removed-overlay]');
+
+        if (!checkbox || !removeBtn || !undoBtn || !overlay) {
+            return;
+        }
+
+        removeBtn.addEventListener('click', () => {
+            checkbox.checked = true;
+            tile.classList.add('is-marked-removal');
+            removeBtn.hidden = true;
+            overlay.hidden = false;
+            updateCounterAndLimits();
+            showError('');
+            showFeedback('Imagem marcada para remoção ao salvar.');
+            undoBtn.focus();
+        });
+
+        undoBtn.addEventListener('click', () => {
+            if (getActiveCount() >= maxImages) {
+                showError(`Limite de ${maxImages} imagens atingido. Remova outra imagem antes de desfazer.`);
+
+                return;
+            }
+
+            checkbox.checked = false;
+            tile.classList.remove('is-marked-removal');
+            overlay.hidden = true;
+            removeBtn.hidden = false;
+            updateCounterAndLimits();
+            showError('');
+            showFeedback('Remoção da imagem desfeita.');
+            removeBtn.focus();
+        });
+    });
+
+    addTrigger.addEventListener('click', () => {
+        if (addTrigger.disabled) {
+            return;
+        }
+
+        picker.value = '';
+        picker.click();
+    });
+
+    picker.addEventListener('change', () => {
+        if (picker.files && picker.files.length > 0) {
+            addGalleryFiles(picker.files);
+        }
+    });
+
+    input.addEventListener('change', () => {
+        if (isSyncing) {
+            return;
+        }
+
+        if (input.files && input.files.length > 0) {
+            addGalleryFiles(input.files);
+        }
+    });
+
+    bindDropzone(dropzone, (files) => {
+        if (files && files.length > 0) {
+            addGalleryFiles(files);
+        }
+    });
+
+    window.addEventListener('beforeunload', () => {
+        pendingItems.forEach((item) => {
+            URL.revokeObjectURL(item.url);
+        });
+    });
+
+    updateCounterAndLimits();
+};
+
+const initLightboxes = () => {
+    const galleries = document.querySelectorAll('[data-lightbox-gallery]');
+
+    if (galleries.length === 0) {
+        return;
+    }
+
+    const modal = document.createElement('div');
+    modal.className = 'lightbox';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Galeria de imagens');
+    modal.hidden = true;
+
+    const topbar = document.createElement('div');
+    topbar.className = 'lightbox-topbar';
+
+    const meta = document.createElement('div');
+    meta.className = 'lightbox-meta';
+
+    const counter = document.createElement('span');
+    counter.className = 'lightbox-counter';
+    counter.setAttribute('aria-live', 'polite');
+    counter.setAttribute('aria-atomic', 'true');
+
+    const caption = document.createElement('p');
+    caption.className = 'lightbox-caption';
+
+    meta.append(counter, caption);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'lightbox-btn lightbox-close';
+    closeBtn.setAttribute('aria-label', 'Fechar galeria');
+    closeBtn.appendChild(createSvgIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', 'icon'));
+
+    topbar.append(meta, closeBtn);
+
+    const stage = document.createElement('div');
+    stage.className = 'lightbox-stage';
+
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'lightbox-btn lightbox-nav lightbox-prev';
+    prevBtn.setAttribute('aria-label', 'Imagem anterior');
+    prevBtn.appendChild(createSvgIcon('<path d="m15 18-6-6 6-6"/>', 'icon'));
+
+    const figure = document.createElement('figure');
+    figure.className = 'lightbox-figure';
+
+    const imgEl = document.createElement('img');
+    imgEl.className = 'lightbox-img';
+    imgEl.alt = '';
+    imgEl.decoding = 'async';
+
+    figure.appendChild(imgEl);
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'lightbox-btn lightbox-nav lightbox-next';
+    nextBtn.setAttribute('aria-label', 'Próxima imagem');
+    nextBtn.appendChild(createSvgIcon('<path d="m9 18 6-6-6-6"/>', 'icon'));
+
+    stage.append(prevBtn, figure, nextBtn);
+
+    const thumbsBar = document.createElement('div');
+    thumbsBar.className = 'lightbox-thumbs';
+    thumbsBar.setAttribute('role', 'list');
+
+    modal.append(topbar, stage, thumbsBar);
+    document.body.appendChild(modal);
+
+    const backgroundShells = Array.from(document.querySelectorAll('.public-shell, .admin-shell'));
+
+    let currentItems = [];
+    let currentIndex = 0;
+    let lastFocused = null;
+    let touchStartX = null;
+    let touchStartY = null;
+
+    const getFocusableElements = () => Array.from(
+        modal.querySelectorAll('button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+    ).filter((el) => !el.hidden && el.offsetParent !== null);
+
+    const renderSlide = (index) => {
+        if (currentItems.length === 0) {
+            return;
+        }
+
+        const total = currentItems.length;
+        currentIndex = ((index % total) + total) % total;
+        const item = currentItems[currentIndex];
+
+        imgEl.src = item.src;
+        imgEl.alt = item.alt;
+        caption.textContent = item.alt;
+        counter.textContent = `${currentIndex + 1} / ${total}`;
+
+        const hasMultiple = total > 1;
+        prevBtn.hidden = !hasMultiple;
+        nextBtn.hidden = !hasMultiple;
+        thumbsBar.hidden = !hasMultiple;
+
+        thumbsBar.querySelectorAll('.lightbox-thumb').forEach((thumb, idx) => {
+            const active = idx === currentIndex;
+            thumb.classList.toggle('is-active', active);
+            thumb.setAttribute('aria-current', active ? 'true' : 'false');
+
+            if (active) {
+                thumb.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
+            }
+        });
+    };
+
+    const buildThumbs = () => {
+        thumbsBar.innerHTML = '';
+
+        currentItems.forEach((item, idx) => {
+            const wrapper = document.createElement('div');
+            wrapper.setAttribute('role', 'listitem');
+
+            const thumbBtn = document.createElement('button');
+            thumbBtn.type = 'button';
+            thumbBtn.className = 'lightbox-thumb';
+            thumbBtn.setAttribute('aria-label', `Ver imagem ${idx + 1} de ${currentItems.length}`);
+
+            const thumbImg = document.createElement('img');
+            thumbImg.src = item.src;
+            thumbImg.alt = '';
+            thumbImg.loading = 'lazy';
+            thumbImg.decoding = 'async';
+
+            thumbBtn.appendChild(thumbImg);
+            thumbBtn.addEventListener('click', () => {
+                renderSlide(idx);
+            });
+
+            wrapper.appendChild(thumbBtn);
+            thumbsBar.appendChild(wrapper);
+        });
+    };
+
+    const closeModal = () => {
+        if (modal.hidden) {
+            return;
+        }
+
+        modal.hidden = true;
+        document.body.classList.remove('is-lightbox-open');
+        backgroundShells.forEach((shell) => {
+            shell.removeAttribute('aria-hidden');
+            if ('inert' in shell) {
+                shell.inert = false;
+            }
+        });
+
+        if (lastFocused && typeof lastFocused.focus === 'function') {
+            lastFocused.focus();
+        }
+
+        lastFocused = null;
+    };
+
+    const openModal = (galleryEl, startIndex, triggerEl) => {
+        const items = Array.from(galleryEl.querySelectorAll('[data-lightbox-item]')).map((el, idx) => ({
+            src: el.dataset.lightboxSrc || el.querySelector('img')?.src || '',
+            alt: el.dataset.lightboxAlt || el.querySelector('img')?.alt || `Imagem ${idx + 1}`,
+        })).filter((item) => item.src !== '');
+
+        if (items.length === 0) {
+            return;
+        }
+
+        currentItems = items;
+        lastFocused = triggerEl || document.activeElement;
+        modal.setAttribute('aria-label', galleryEl.dataset.lightboxTitle || 'Galeria de imagens');
+
+        buildThumbs();
+        renderSlide(startIndex);
+
+        modal.hidden = false;
+        document.body.classList.add('is-lightbox-open');
+        backgroundShells.forEach((shell) => {
+            shell.setAttribute('aria-hidden', 'true');
+            if ('inert' in shell) {
+                shell.inert = true;
+            }
+        });
+
+        closeBtn.focus();
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    prevBtn.addEventListener('click', () => renderSlide(currentIndex - 1));
+    nextBtn.addEventListener('click', () => renderSlide(currentIndex + 1));
+
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal || event.target === stage || event.target === figure) {
+            closeModal();
+        }
+    });
+
+    stage.addEventListener('touchstart', (event) => {
+        if (event.touches.length !== 1) {
+            return;
+        }
+
+        touchStartX = event.touches[0].clientX;
+        touchStartY = event.touches[0].clientY;
+    }, { passive: true });
+
+    stage.addEventListener('touchend', (event) => {
+        if (touchStartX === null || touchStartY === null || event.changedTouches.length !== 1) {
+            return;
+        }
+
+        const dx = event.changedTouches[0].clientX - touchStartX;
+        const dy = event.changedTouches[0].clientY - touchStartY;
+        touchStartX = null;
+        touchStartY = null;
+
+        if (currentItems.length > 1 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            renderSlide(dx < 0 ? currentIndex + 1 : currentIndex - 1);
+        }
+    }, { passive: true });
+
+    document.addEventListener('keydown', (event) => {
+        if (modal.hidden) {
+            return;
+        }
+
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeModal();
+
+            return;
+        }
+
+        if (event.key === 'ArrowRight' && currentItems.length > 1) {
+            event.preventDefault();
+            renderSlide(currentIndex + 1);
+
+            return;
+        }
+
+        if (event.key === 'ArrowLeft' && currentItems.length > 1) {
+            event.preventDefault();
+            renderSlide(currentIndex - 1);
+
+            return;
+        }
+
+        if (event.key === 'Home' && currentItems.length > 1) {
+            event.preventDefault();
+            renderSlide(0);
+
+            return;
+        }
+
+        if (event.key === 'End' && currentItems.length > 1) {
+            event.preventDefault();
+            renderSlide(currentItems.length - 1);
+
+            return;
+        }
+
+        if (event.key === 'Tab') {
+            const focusables = getFocusableElements();
+
+            if (focusables.length === 0) {
+                event.preventDefault();
+
+                return;
+            }
+
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+
+            if (event.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
+
+    galleries.forEach((galleryEl) => {
+        const triggers = Array.from(galleryEl.querySelectorAll('[data-lightbox-item]'));
+
+        triggers.forEach((trigger, idx) => {
+            trigger.addEventListener('click', () => {
+                openModal(galleryEl, idx, trigger);
+            });
+        });
+    });
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     syncThemeControls(readTheme());
     initCustomSelects();
+    initConfirmForms();
+    initAvatarUploader();
+    initCampaignCoverUploader();
+    initCampaignGalleryManager();
+    initLightboxes();
 
     const setupToggle = (buttonSelector, targetId) => {
         const button = document.querySelector(buttonSelector);

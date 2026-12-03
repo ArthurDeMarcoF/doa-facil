@@ -91,8 +91,13 @@
                     <div class="detail-list-row">
                         <dt>Doador responsável</dt>
                         <dd>
-                            {{ $donation->donor->name }}
-                            <span class="table-secondary-text">{{ $donation->donor->email }}</span>
+                            <div class="user-cell">
+                                <x-avatar :user="$donation->donor" size="sm" />
+                                <div>
+                                    <strong>{{ $donation->donor->name }}</strong>
+                                    <span class="table-secondary-text">{{ $donation->donor->email }}</span>
+                                </div>
+                            </div>
                         </dd>
                     </div>
 

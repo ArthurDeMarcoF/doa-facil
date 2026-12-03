@@ -82,7 +82,12 @@
 
                 @foreach ($institution->representatives as $representative)
                     <tr>
-                        <td><strong>{{ $representative->name }}</strong></td>
+                        <td>
+                            <div class="user-cell">
+                                <x-avatar :user="$representative" size="sm" />
+                                <strong>{{ $representative->name }}</strong>
+                            </div>
+                        </td>
                         <td>{{ $representative->email }}</td>
                         <td>
                             <x-badge :variant="$representative->active ? 'success' : 'neutral'" :dot="true">

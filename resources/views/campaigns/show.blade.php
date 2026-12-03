@@ -82,7 +82,82 @@
     <div class="campaign-detail-grid">
         <div class="campaign-detail-main">
             <x-card>
-                <x-campaign-image :campaign="$campaign" eager />
+                @if ($campaign->images->isNotEmpty())
+                    @php
+                        $galleryCount = $campaign->images->count();
+                    @endphp
+                    <div
+                        class="campaign-media-showcase"
+                        data-lightbox-gallery
+                        data-lightbox-title="Galeria de fotos — {{ $campaign->title }}"
+                    >
+                        @if ($campaign->image)
+                            <button
+                                type="button"
+                                class="campaign-cover-trigger"
+                                data-lightbox-item
+                                data-lightbox-src="{{ route('campaigns.image', $campaign) }}"
+                                data-lightbox-alt="Imagem de capa da campanha {{ $campaign->title }}"
+                                aria-label="Ampliar imagem de capa da campanha {{ $campaign->title }}"
+                            >
+                                <x-campaign-image
+                                    :campaign="$campaign"
+                                    eager
+                                    :alt="'Imagem de capa da campanha '.$campaign->title"
+                                />
+                                <span class="campaign-media-zoom-hint" aria-hidden="true">
+                                    <x-icon name="zoom-in" />
+                                    <span>Ampliar</span>
+                                </span>
+                            </button>
+                        @else
+                            <x-campaign-image :campaign="$campaign" eager />
+                        @endif
+
+                        <div class="campaign-gallery">
+                            <div class="campaign-gallery-header">
+                                <h2 class="campaign-gallery-title">
+                                    <x-icon name="image" />
+                                    <span>Galeria de fotos</span>
+                                </h2>
+                                <span class="campaign-gallery-count">
+                                    {{ $galleryCount }} {{ $galleryCount === 1 ? 'foto' : 'fotos' }}
+                                </span>
+                            </div>
+
+                            <div class="campaign-gallery-grid" role="list">
+                                @foreach ($campaign->images as $galleryImage)
+                                    @php
+                                        $galleryUrl = route('campaigns.gallery.image', [$campaign, $galleryImage]);
+                                        $photoAlt = 'Foto '.$loop->iteration.' da campanha '.$campaign->title;
+                                    @endphp
+                                    <div role="listitem">
+                                        <button
+                                            type="button"
+                                            class="campaign-gallery-item"
+                                            data-lightbox-item
+                                            data-lightbox-src="{{ $galleryUrl }}"
+                                            data-lightbox-alt="{{ $photoAlt }}"
+                                            aria-label="Ampliar foto {{ $loop->iteration }} da campanha {{ $campaign->title }}"
+                                        >
+                                            <img
+                                                src="{{ $galleryUrl }}"
+                                                alt="{{ $photoAlt }}"
+                                                loading="lazy"
+                                                decoding="async"
+                                            >
+                                            <span class="campaign-gallery-overlay" aria-hidden="true">
+                                                <x-icon name="zoom-in" />
+                                            </span>
+                                        </button>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                @else
+                    <x-campaign-image :campaign="$campaign" eager />
+                @endif
 
                 <div class="campaign-detail-section">
                     <h2 class="card-title">Sobre a campanha</h2>

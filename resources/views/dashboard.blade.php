@@ -23,6 +23,12 @@
     'subtitle' => $dashboardSubtitle,
 ])
 
+@section('header-leading')
+    @if ($user)
+        <x-avatar :user="$user" size="lg" />
+    @endif
+@endsection
+
 @section('header-actions')
     @if ($user?->hasRole(UserRole::Admin))
         <x-button :href="route('institutions.create')" variant="primary" size="sm">
