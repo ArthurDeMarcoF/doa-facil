@@ -34,6 +34,8 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Copie .env.example para .env}
     volumes:
       - mysql-data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3307:3306"
     healthcheck:
       test:
         - CMD-SHELL
