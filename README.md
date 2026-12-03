@@ -39,9 +39,19 @@ Com o ambiente em execução, a rota `/up` verifica se o Laravel responde. Para 
 
 Se a porta 8080 estiver ocupada, ajuste `APP_PORT` e `APP_URL` no `.env` antes de subir os serviços. Os valores do `.env.example` são destinados ao desenvolvimento local.
 
-### Contas de demonstração
+### Contas de acesso
 
-Para explorar os três perfis com dados fictícios, mantenha `APP_ENV=local` e execute os comandos abaixo em um ambiente já configurado.
+Depois de subir o ambiente e rodar o seeder (comandos abaixo), entre em [http://localhost:8080/login](http://localhost:8080/login) com uma das contas:
+
+| Perfil | Nome | E-mail | Senha | O que dá para fazer |
+| --- | --- | --- | --- | --- |
+| Administrador | Helena Ribeiro | `admin@doafacil.test` | `DoaFacilDemo!2026` | Gerenciar instituições, usuários e representantes, e acompanhar todas as campanhas e doações. |
+| Instituição | Mariana Duarte | `institution@doafacil.test` | `DoaFacilDemo!2026` | Publicar e editar campanhas da Associação Comunitária Caminhos do Vale e confirmar o recebimento das doações. |
+| Doador | Rafael Nunes | `donor@doafacil.test` | `DoaFacilDemo!2026` | Pesquisar campanhas, registrar doações e acompanhar o status de cada uma. |
+
+Também é possível criar uma nova conta de doador em `/cadastro`.
+
+Para criar esses dados, mantenha `APP_ENV=local` e execute os comandos abaixo em um ambiente já configurado.
 
 ```sh
 docker compose exec --user www-data app composer dump-autoload
@@ -49,15 +59,7 @@ docker compose exec --user www-data app php artisan migrate
 docker compose exec --user www-data app php artisan db:seed
 ```
 
-O seeder cria uma instituição, uma campanha e exemplos de doações pendentes, recebidas e canceladas. Execuções posteriores reaproveitam os registros de demonstração existentes.
-
-| Perfil | E-mail |
-| --- | --- |
-| Administrador | `admin@doafacil.test` |
-| Instituição | `institution@doafacil.test` |
-| Doador | `donor@doafacil.test` |
-
-As três contas usam a senha `DoaFacilDemo!2026` e são exclusivas do ambiente local. Entre em `/login` ou crie uma conta de doador em `/cadastro`. O login abre o painel do perfil, com a opção **Sair**. Se você entrar a partir de **Registrar doação**, o portal retorna à campanha selecionada.
+O seeder cria as três contas, uma instituição, uma campanha e exemplos de doações pendentes, recebidas e canceladas. Execuções posteriores reaproveitam os registros existentes. As contas são exclusivas do ambiente local. O login abre o painel do perfil, com a opção **Sair** no menu da conta. Se você entrar a partir de **Registrar doação**, o portal retorna à campanha selecionada.
 
 ### Operação local
 
