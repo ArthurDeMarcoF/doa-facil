@@ -1,12 +1,28 @@
-# Publicação do DoaFácil em uma VPS
+# Publicação do DoaFácil
 
 O Compose de produção empacota PHP 8.4 com Laravel 13, Nginx e Caddy em imagens com código e configuração. O Caddy recebe HTTP/HTTPS, obtém e renova o certificado e encaminha as requisições ao Nginx. PHP-FPM e MySQL 8.4 ficam em redes internas. As portas públicas do Compose são TCP 80 e 443. [Compose de produção](../compose.prod.yaml) · [Arquitetura](diagramas/ARQUITETURA_ATUAL.md)
 
-A publicação aguarda a definição do ambiente e a autorização para operar a VPS. Execute os passos na ordem indicada em uma janela autorizada.
+## Ambiente publicado
+
+O DoaFácil está publicado no **Google Cloud Platform** (Compute Engine) em <https://doafacil.35-209-22-105.sslip.io>. As validações da implantação e as pendências estão registradas em [Infraestrutura implantada](infraestrutura/infraestrutura-gcp.md).
+
+| Item | Valor |
+| --- | --- |
+| Instância | `doafacil` · região `us-central1` (Iowa) · zona `us-central1-f` |
+| Máquina | `e2-medium` · 2 vCPUs compartilhadas · 4 GB de memória |
+| Sistema | Ubuntu 24.04 LTS Minimal · disco permanente padrão de 30 GB |
+| Contêineres | Docker Engine 29.10.2 · Docker Compose 5.8.1 · projeto `doafacil-prod` |
+| Pilha | Caddy (HTTPS e proxy), Nginx, Laravel 13 com PHP 8.4 e MySQL 8.4 |
+| DNS | sslip.io (`doafacil.35-209-22-105.sslip.io` resolve para `35.209.22.105`) |
+| Custeio | Créditos de avaliação gratuita do Google Cloud |
+
+Resultado da implantação inicial, informado pelo responsável: build das três imagens de produção, quatro contêineres `healthy`, migrations aplicadas, página inicial, login e API REST com HTTP 200 (a API com JSON), certificado HTTPS funcionando e acesso confirmado no navegador. Ainda **não** foram verificados na origem publicada o login com contas dos três perfis, os dados de demonstração, a API com registros, a responsividade e o PWA em dispositivos físicos. [Pendências](infraestrutura/infraestrutura-gcp.md#validações-pendentes)
+
+Os passos abaixo valem para qualquer VM Linux com Docker, inclusive a instância do Compute Engine, e servem para repetir ou atualizar a publicação. Os valores entre `<…>` são placeholders. Não registre segredos neste repositório.
 
 ## 1. Acesso e infraestrutura
 
-Use uma VPS Ubuntu LTS com Docker Engine, Compose V2, acesso de saída a GitHub, Docker Hub, repositórios do Ubuntu e autoridades ACME. Reserve espaço para imagens, banco, uploads e cópias de segurança. Para a demonstração inicial, 2 vCPUs, 4 GB de RAM e 25 GB livres são um ponto de partida. Acompanhe o consumo durante o build e o ensaio.
+Use uma VM ou VPS Ubuntu LTS com Docker Engine, Compose V2, acesso de saída a GitHub, Docker Hub, repositórios do Ubuntu e autoridades ACME. Reserve espaço para imagens, banco, uploads e cópias de segurança. Para a demonstração inicial, 2 vCPUs, 4 GB de RAM e 25 GB livres são um ponto de partida. Acompanhe o consumo durante o build e o ensaio.
 
 | Placeholder | Valor a obter |
 | --- | --- |
@@ -17,7 +33,7 @@ Use uma VPS Ubuntu LTS com Docker Engine, Compose V2, acesso de saída a GitHub,
 | `<DOMINIO_PUBLICO>` | Domínio ou subdomínio que apontará para a VPS, sem protocolo ou barra |
 | `<DIRETORIO_BACKUP>` | Caminho absoluto privado fora do checkout, com espaço para o dump e os arquivos |
 
-No firewall do provedor, libere a porta SSH definida para a origem administrativa e TCP 80/443 para o público. Confirme que as duas portas web estão livres na VPS. No terminal local, conecte-se usando os valores reais.
+No firewall do provedor (no Google Cloud, as regras de firewall da rede VPC aplicadas à instância), libere a porta SSH definida para a origem administrativa e TCP 80/443 para o público. Confirme que as duas portas web estão livres na VPS. No terminal local, conecte-se usando os valores reais.
 
 ```sh
 ssh -p '<PORTA_SSH>' '<USUARIO_SSH>@<IP_OU_HOST_SSH>'
@@ -52,7 +68,7 @@ sudo ss -ltn
 
 ## 2. DNS e HTTPS
 
-No painel DNS, adicione um registro `A` para `<DOMINIO_PUBLICO>` com o IPv4 público da VPS. Use `AAAA` somente se houver IPv6 funcional até as portas 80 e 443. Aguarde a propagação e confira no terminal local com `nslookup '<DOMINIO_PUBLICO>'`.
+No painel DNS, adicione um registro `A` para `<DOMINIO_PUBLICO>` com o IPv4 público da VPS. Na implantação atual, o sslip.io dispensa esse registro: o nome `doafacil.35-209-22-105.sslip.io` resolve automaticamente para `35.209.22.105`. Por isso o IP externo da instância precisa ser estático. Se ele mudar, o nome muda junto e `APP_DOMAIN` deve ser atualizado. Use `AAAA` somente se houver IPv6 funcional até as portas 80 e 443. Aguarde a propagação e confira no terminal local com `nslookup '<DOMINIO_PUBLICO>'`.
 
 Com o DNS resolvendo e as portas acessíveis, o Caddy usa HTTPS automático por ACME e redireciona HTTP. O volume `caddy-data` preserva os certificados entre atualizações. O Laravel confia apenas em `172.30.240.2`, o endereço do Caddy na rede Docker deste Compose. O Caddy define o encaminhamento de IP e protocolo e remove `X-Forwarded-Port` recebido do cliente. Em caso de conflito da rede `172.30.240.0/29` na VPS, ajuste a sub-rede, a faixa dinâmica, o IP fixo do Caddy e `APP_TRUSTED_PROXIES` em conjunto antes da primeira subida. [HTTPS automático](https://caddyserver.com/docs/automatic-https) · [Cabeçalhos do proxy Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
 
@@ -111,7 +127,7 @@ dc() { sudo docker compose --project-name doafacil-prod --env-file .env.producti
 )
 ```
 
-O build usa as versões de `composer.lock`, sem dependências de desenvolvimento, com autoload otimizado. O código é empacotado nas imagens e o PHP roda como `www-data`. Os volumes `mysql-data` e `app-files` guardam o banco e os arquivos enviados.
+A tabela `sessions` é criada por uma migration própria. Sem ela, as requisições que iniciam sessão retornam HTTP 500 com `SESSION_DRIVER=database`. Confirme com `migrate:status` que todas as migrations constam como executadas. O build usa as versões de `composer.lock`, sem dependências de desenvolvimento, com autoload otimizado. O código é empacotado nas imagens e o PHP roda como `www-data`. Os volumes `mysql-data` e `app-files` guardam o banco e os arquivos enviados.
 
 ## 5. Administrador e dados de demonstração
 
@@ -225,3 +241,11 @@ SNAPSHOT='<DIRETORIO_ABSOLUTO_DO_SNAPSHOT>'
 ```
 
 Antes de reabrir a aplicação, confira o sucesso da importação e da extração. Após a recuperação, confirme o login, a consulta da campanha, o acesso às imagens e os registros de doação. Execute migrations incrementais em uma atualização posterior, após verificar os dados na versão restaurada.
+
+## 9. Solução de problemas
+
+| Sintoma | Causa e ação |
+| --- | --- |
+| HTTP 500 na página inicial ou no login logo após a primeira subida | Faltava a tabela `sessions` no banco de produção. A migration `2026_12_16_000000_create_sessions_table` a cria. Execute `dc exec app php artisan migrate --force` e confirme com `migrate:status`. Os logs de `app` e `nginx` estão em `dc logs --tail=60 app nginx`. |
+| Certificado não é emitido | Confirme que o nome resolve para o IP da instância e que as portas TCP 80 e 443 estão liberadas no firewall da rede e abertas na VM. Consulte `dc logs caddy`. |
+| URL deixou de abrir depois de reiniciar a instância | Se o IP externo não for estático, ele pode ter mudado e o nome sslip.io acompanha o IP. Reserve o IP ou atualize `APP_DOMAIN` e recrie o Caddy. |

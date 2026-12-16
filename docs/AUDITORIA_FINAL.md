@@ -19,7 +19,7 @@ A auditoria de 29/11/2026 avaliou os fluxos de cadastro, autenticação, gestão
 | RNF001 — Responsividade | Implementado | A grade do portal foi verificada no Chrome entre 375 e 1440 px. O menu móvel e a página autenticada de doações foram verificados em 375 px. |
 | RNF002 — Usabilidade | Implementado nos fluxos avaliados | O fluxo entre campanha, cadastro, comprovante e acompanhamento funcionou. Os formulários retornaram mensagens de validação aos campos incorretos. |
 | RNF003 — Segurança | Implementado nos controles avaliados | Hash de senha, CSRF, limitação de login, autorização por registro, restrições de upload e ausência de páginas autenticadas no Cache Storage foram verificados. |
-| RNF004 — Proteção da comunicação | Parcialmente implementado | O aplicativo reconhece HTTPS de proxies autorizados e emite cookies seguros nessa configuração. A terminação TLS com domínio e certificado válidos fica pendente de implantação. |
+| RNF004 — Proteção da comunicação | Parcialmente implementado | O aplicativo reconhece HTTPS de proxies autorizados e emite cookies seguros nessa configuração. Na implantação no Google Cloud, o certificado HTTPS funcionou e o acesso pelo navegador foi confirmado. As flags do cookie de sessão na URL pública ainda não foram conferidas. |
 | RNF005 — Persistência | Implementado | A doação recebida, a imagem da campanha e a sessão permaneceram disponíveis após reiniciar os serviços. As restrições do MySQL protegeram vínculos e registros históricos. |
 | RNF006 — Compatibilidade | Parcialmente implementado | O portal e a elegibilidade para instalação passaram no Chrome e no Edge para Windows. A instalação pelo sistema operacional e a cobertura em outros navegadores e dispositivos ainda precisam de verificação. |
 | RNF007 — Manutenibilidade | Implementado nos aspectos avaliados | Rotas, policies, validação, migrations e componentes Blade têm responsabilidades definidas. O portal e os painéis paginam listas e carregam relações antecipadamente. |
@@ -73,7 +73,7 @@ A auditoria de 29/11/2026 avaliou os fluxos de cadastro, autenticação, gestão
 - A instalação pelo menu do navegador, a abertura em modo independente e a cobertura em iOS, Android e outros navegadores ainda precisam de validação manual.
 - A aplicação cobre o registro online de contribuições físicas e a confirmação da entrega pela instituição. Pagamentos, Pix e sincronização de doações offline estão fora do escopo atual. A navegação sem conexão apresenta um aviso.
 - A proteção contra alterações simultâneas de permissões foi identificada na revisão de código. O cenário concorrente ainda precisa de um teste específico.
-- Testes de carga, recuperação de backup, acessibilidade com tecnologias assistivas e implantação HTTPS com domínio e certificado válidos ficam pendentes.
+- Testes de carga, recuperação de backup e acessibilidade com tecnologias assistivas ficam pendentes. A implantação HTTPS com domínio e certificado válidos foi realizada no Google Cloud. Veja a seção sobre a implantação abaixo.
 
 ## Roteiro de testes manuais
 
@@ -88,6 +88,38 @@ A auditoria de 29/11/2026 avaliou os fluxos de cadastro, autenticação, gestão
 - As quatro rotas REST foram verificadas com `artisan route:list`. O kernel do Laravel retornou erros JSON `404`, `422` e `429`, incluindo `Retry-After`, com `Accept: text/html` e cache em memória para o limite. A serialização foi exercitada com modelos fictícios. O formato das listas vazias e a geração de SQL foram conferidos com consultas simuladas.
 - Páginas Blade com dados de demonstração em memória foram verificadas em Chromium a 375, 390, 768, 1024 e 1440 px. A quebra de títulos longos corrigiu a rolagem horizontal da página de detalhe. [Responsividade](RESPONSIVIDADE.md)
 - Manifesto, dimensões dos ícones e eventos do service worker foram verificados. O teste de eventos usou rede e cache simulados. O ensaio da versão atual em navegador e celulares ainda depende de uma origem servida. [PWA](PWA.md)
-- A configuração de produção foi verificada com `docker compose config --quiet`, usando valores de validação. Requisições simuladas no kernel confirmaram o proxy restrito e as flags do cookie de sessão. A implantação, o build das imagens, a emissão de TLS e o ensaio da API com dados do MySQL ficam pendentes. [Deploy](DEPLOY.md)
+- A configuração de produção foi verificada com `docker compose config --quiet`, usando valores de validação. Requisições simuladas no kernel confirmaram o proxy restrito e as flags do cookie de sessão. A implantação, o build das imagens e a emissão de TLS foram concluídos depois, conforme a seção seguinte. O ensaio da API com dados do MySQL continua pendente. [Deploy](DEPLOY.md)
 
 A matriz reúne as evidências do MVP e indica o que falta para a demonstração acadêmica. [Entrega final](ENTREGA_FINAL.md)
+
+## Implantação no Google Cloud (dezembro de 2026)
+
+O ambiente de produção foi publicado no Compute Engine (instância `doafacil`, `us-central1-f`, `e2-medium`, Ubuntu 24.04 LTS Minimal) com Docker Engine 29.10.2 e Docker Compose 5.8.1, em <https://doafacil.35-209-22-105.sslip.io>. As verificações abaixo foram executadas e informadas pelo responsável pela implantação. Este repositório não guarda capturas ou logs delas. [Infraestrutura implantada](infraestrutura/infraestrutura-gcp.md)
+
+| Verificação | Resultado |
+| --- | --- |
+| Build das três imagens de produção (`caddy`, `nginx`, `app`) | Concluído |
+| Estado dos quatro contêineres (inclui o MySQL 8.4 oficial) | `healthy` |
+| Migrations | Executadas com sucesso |
+| Página inicial | HTTP 200 |
+| Tela de login | HTTP 200 |
+| API REST | HTTP 200 com JSON |
+| Certificado HTTPS | Funcionando |
+| Acesso pelo navegador | Confirmado |
+
+### Achado da implantação
+
+| Problema encontrado | Correção realizada |
+| --- | --- |
+| Em produção, com `SESSION_DRIVER=database`, a aplicação retornava HTTP 500 porque as migrations não criavam a tabela `sessions`. O ambiente local usa sessões em arquivo e não revelou a falha. | A migration `2026_12_16_000000_create_sessions_table` criou a tabela. Depois dela, a página inicial, o login e a API responderam HTTP 200. |
+
+### Pendências na origem publicada
+
+Os itens abaixo não foram verificados e permanecem como validações pendentes:
+
+- Login com contas dos três perfis e verificação das flags do cookie de sessão. Só a tela de login foi conferida.
+- Criação do administrador, da instituição e da campanha de demonstração.
+- API com registros de demonstração, filtros, paginação e erros `404`, `422` e `429`.
+- Responsividade nas cinco larguras na URL pública.
+- Instalação do PWA, modo independente e modo offline em Android e iOS.
+- Fluxo de doação completo, backup e recuperação no ambiente publicado.

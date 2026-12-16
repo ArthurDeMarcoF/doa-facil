@@ -8,11 +8,14 @@
 
 Plataforma web para divulgação de campanhas solidárias e gestão de doações de itens físicos.
 
+**Aplicação publicada:** [https://doafacil.35-209-22-105.sslip.io](https://doafacil.35-209-22-105.sslip.io)
+
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-ready-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)
+![Google Cloud](https://img.shields.io/badge/Google_Cloud-Compute_Engine-4285F4?style=for-the-badge&logo=googlecloud&logoColor=white)
 
 [Sobre](#-sobre) •
 [Funcionalidades](#-funcionalidades) •
@@ -56,7 +59,7 @@ O **DoaFácil** aproxima quem quer ajudar de quem precisa. Instituições da com
 - 👤 **Meu perfil** com foto, dados pessoais e troca de senha.
 - 🌗 **Tema claro e escuro**, automático ou escolhido nas preferências.
 - 📱 **Layout responsivo** do celular a monitores largos.
-- 📲 **PWA** instalável, com aviso de conexão quando estiver offline.
+- 📲 **PWA** instalável (opção **Instalar aplicativo** no portal), com aviso de conexão quando estiver offline.
 - 🔌 **API REST v1** para consultar campanhas e instituições públicas.
 - 🚧 **Páginas de erro personalizadas** (403, 404, 419, 429, 500 e 503).
 
@@ -167,19 +170,37 @@ Exemplo local `http://localhost:8080/api/v1/campanhas?search=arroz&per_page=2`. 
 
 ## 🌐 Produção
 
-A configuração independente em `compose.prod.yaml` está preparada para uma VPS Linux. O Caddy recebe as conexões HTTPS, o Nginx serve os arquivos públicos, e o Laravel/PHP-FPM e o MySQL operam em redes internas. Banco, uploads e certificados usam volumes persistentes. A URL pública aguarda a implantação. [Guia de publicação, dados fictícios e backup](docs/DEPLOY.md)
+O DoaFácil está publicado no **Google Cloud Platform** em [https://doafacil.35-209-22-105.sslip.io](https://doafacil.35-209-22-105.sslip.io).
+
+| Item | Valor |
+| :--- | :--- |
+| Serviço | Compute Engine, instância `doafacil`, região `us-central1` (Iowa), zona `us-central1-f` |
+| Máquina | `e2-medium`: 2 vCPUs compartilhadas e 4 GB de memória |
+| Sistema e disco | Ubuntu 24.04 LTS Minimal e disco permanente padrão de 30 GB |
+| Contêineres | Docker Engine 29.10.2 e Docker Compose 5.8.1 |
+| Pilha | Caddy (HTTPS e proxy reverso), Nginx, Laravel 13 com PHP 8.4 e MySQL 8.4 |
+| DNS | sslip.io |
+| Custeio | Créditos de avaliação gratuita do Google Cloud |
+
+A configuração independente em `compose.prod.yaml` usa o Caddy para receber as conexões HTTPS, o Nginx para servir os arquivos públicos e o Laravel/PHP-FPM e o MySQL em redes internas. Banco, uploads e certificados usam volumes persistentes.
+
+**Verificado na implantação** (informado pelo responsável): build das três imagens de produção, quatro contêineres `healthy`, migrations aplicadas, página inicial, login e API com HTTP 200 (a API com JSON), certificado HTTPS funcionando e acesso pelo navegador. Um HTTP 500 inicial foi causado pela falta da tabela `sessions` e corrigido por migration.
+
+**Ainda pendente na URL publicada:** login com contas dos três perfis, dados de demonstração, API com registros, responsividade nas cinco larguras e instalação do PWA em dispositivo físico.
+
+[Infraestrutura implantada](docs/infraestrutura/infraestrutura-gcp.md) · [Guia de publicação, dados fictícios e backup](docs/DEPLOY.md)
 
 ## 📲 Instalação do PWA
 
-Abra o portal em HTTPS ou em `localhost` para ensaio no desktop. No Chrome para Android, use a opção de instalação do menu. No Safari para iOS, use **Compartilhar → Adicionar à Tela de Início** e habilite **Abrir como App da Web** quando disponível. Reabra pelo ícone **DoaFácil**. [Instalação, cache e comportamento offline](docs/PWA.md) · [Demonstração da responsividade](docs/RESPONSIVIDADE.md)
+Abra o portal em HTTPS, em [https://doafacil.35-209-22-105.sslip.io](https://doafacil.35-209-22-105.sslip.io), ou em `localhost` para ensaio no desktop. Quando o navegador permite, o botão discreto **Instalar aplicativo** aparece no rodapé do portal e no menu do painel, e não aparece com o app já instalado. No Chrome para Android, use esse botão ou a opção de instalação do menu. No Safari para iOS, use **Compartilhar → Adicionar à Tela de Início** e habilite **Abrir como App da Web** quando disponível. Reabra pelo ícone **DoaFácil**. A instalação em dispositivos físicos ainda não foi testada. [Instalação, cache e comportamento offline](docs/PWA.md) · [Demonstração da responsividade](docs/RESPONSIVIDADE.md)
 
 ## 🎓 Documentação acadêmica
 
 | Entrega | Evidência |
 | :--- | :--- |
-| 1 · Proposta e infraestrutura | [UML de pacotes](docs/diagramas/uml-pacotes.png), [implantação](docs/diagramas/implantacao.png), [DevOps](docs/diagramas/devops.png) e [proposta de infraestrutura](docs/infraestrutura/infraestrutura-deploy.md). |
+| 1 · Proposta e infraestrutura | [UML de pacotes](docs/diagramas/uml-pacotes.png), [implantação](docs/diagramas/implantacao.png), [DevOps](docs/diagramas/devops.png) e [proposta de infraestrutura](docs/infraestrutura/infraestrutura-deploy.md), documentos históricos. A [infraestrutura implantada no Google Cloud](docs/infraestrutura/infraestrutura-gcp.md) é a versão atual. |
 | 2 · MVP | [Auditoria técnica](docs/AUDITORIA_FINAL.md). |
-| 3 · Entrega final | [Matriz acadêmica](docs/ENTREGA_FINAL.md), [arquitetura atual](docs/diagramas/ARQUITETURA_ATUAL.md) e [roteiro de apresentação](docs/apresentacao/ROTEIRO.md). |
+| 3 · Entrega final | [Matriz acadêmica](docs/ENTREGA_FINAL.md), [arquitetura atual](docs/diagramas/ARQUITETURA_ATUAL.md), [API](docs/API.md) e [roteiro de apresentação](docs/apresentacao/ROTEIRO.md). |
 
 ---
 
@@ -191,7 +212,7 @@ Abra o portal em HTTPS ou em `localhost` para ensaio no desktop. No Chrome para 
 | Front-end | Blade, CSS e JavaScript sem frameworks adicionais |
 | Banco de dados | MySQL 8.4 LTS |
 | Servidor web | Nginx 1.30 |
-| Infraestrutura | Docker Compose e Caddy para HTTPS em produção |
+| Infraestrutura | Docker Compose, Caddy para HTTPS e Google Cloud Compute Engine (Ubuntu 24.04 LTS) em produção |
 | PWA | Manifesto e service worker |
 | API | Laravel API Resources e JSON |
 
@@ -201,7 +222,7 @@ Abra o portal em HTTPS ou em `localhost` para ensaio no desktop. No Chrome para 
 doa-facil/
 ├── app/                 # Controllers, models, policies e serviços
 ├── database/            # Migrations e seeders
-├── docker/              # Imagem PHP e configuração do Nginx
+├── docker/              # Imagens PHP, Nginx e Caddy
 ├── docs/                # Documentação técnica e das três entregas
 ├── public/              # CSS, JavaScript, ícones, manifesto e service worker
 ├── resources/views/     # Páginas, layouts e componentes Blade

@@ -1,6 +1,6 @@
 # API REST do DoaFácil
 
-A versão 1 oferece consultas públicas via JSON, sem sessão, token ou chave de API. O portal e a API consultam o mesmo banco MySQL. Use `http://localhost:8080` no ambiente local ou a origem HTTPS confirmada após a publicação.
+A versão 1 oferece consultas públicas via JSON, sem sessão, token ou chave de API. O portal e a API consultam o mesmo banco MySQL. Use `http://localhost:8080` no ambiente local ou a origem HTTPS publicada no Google Cloud, `https://doafacil.35-209-22-105.sslip.io`.
 
 ## Endpoints
 
@@ -129,4 +129,16 @@ O Laravel entrega os erros da API em JSON mesmo quando a requisição omite `Acc
 3. Exiba o status `200` e o corpo JSON. Mostre `data`, `meta.total` e os links de paginação. Compare título e instituição com o portal.
 4. Envie `per_page=51` para reproduzir o `422` e troque o ID do detalhe por `0` para conferir o `404`. Remova `Accept` ou envie `Accept: text/html` para demonstrar o formato JSON dos erros.
 
-Carregue previamente dados de demonstração e confira a vigência da campanha. [Guia de publicação e dados fictícios](DEPLOY.md#5-administrador-e-dados-de-demonstração)
+Use `https://doafacil.35-209-22-105.sslip.io` como `base_url` na gravação. Carregue previamente dados de demonstração e confira a vigência da campanha. [Guia de publicação e dados fictícios](DEPLOY.md#5-administrador-e-dados-de-demonstração)
+
+## Situação na origem publicada
+
+| Verificação | Situação |
+| --- | --- |
+| `GET /api/v1/...` em `https://doafacil.35-209-22-105.sslip.io` | `200` com resposta JSON, informado na implantação. |
+| Listagens com registros de demonstração, `search`, `city`, `institution_id`, `page` e `per_page` | Pendente. Depende da criação da instituição e da campanha fictícias. |
+| Detalhes por ID | Pendente. |
+| Erros `404`, `422` e `429` na URL pública | Pendente. Verificados apenas no kernel do Laravel, em ambiente de teste. |
+| Demonstração no Insomnia | Pendente. |
+
+A API usa o mesmo MySQL do portal. Sem campanhas vigentes de instituições ativas, as listagens retornam `data` vazio com `200`.
