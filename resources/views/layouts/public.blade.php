@@ -2,11 +2,11 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#166534">
     <title>{{ isset($title) ? $title.' — DoaFácil' : 'DoaFácil — Conectando doadores a causas da sua comunidade' }}</title>
     <link rel="icon" href="{{ asset('icons/icon-192.png') }}" type="image/png">
-    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    @include('partials.pwa-head')
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <script src="{{ asset('js/app.js') }}"></script>
 </head>
@@ -136,6 +136,7 @@
                 </div>
 
                 <div class="site-footer-credit">
+                    <x-install-app />
                     <span class="site-footer-credit-text">Desenvolvido por Arthur De Marco Faggion</span>
                     <div class="site-footer-social">
                         <a

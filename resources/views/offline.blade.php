@@ -2,14 +2,15 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#166534">
     <title>Sem conexão — DoaFácil</title>
     <link rel="icon" href="{{ asset('icons/icon-192.png') }}" type="image/png">
+    @include('partials.pwa-head')
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <script src="{{ asset('js/app.js') }}"></script>
 </head>
-<body>
+<body data-offline-page>
     <main class="offline-shell">
         <section class="offline-card" aria-labelledby="offline-title">
             <span class="offline-icon" aria-hidden="true">
@@ -20,13 +21,12 @@
                 Não foi possível carregar os dados agora. Verifique sua conexão e tente novamente para consultar campanhas ou acessar sua conta.
             </p>
             <div class="offline-actions">
-                <x-button :href="route('home')" variant="primary">
+                <button type="button" class="btn btn-primary" data-offline-retry>Tentar novamente</button>
+                <x-button :href="route('home')" variant="outline">
                     Ir para o início
                 </x-button>
-                <x-button :href="route('campaigns.index')" variant="outline">
-                    Tentar campanhas
-                </x-button>
             </div>
+            <p class="offline-status" role="status" aria-live="polite" data-offline-status></p>
         </section>
     </main>
 </body>

@@ -1,5 +1,5 @@
 const cachePrefix = 'doafacil-home-';
-const cacheName = `${cachePrefix}v4`;
+const cacheName = `${cachePrefix}v6`;
 const offlinePage = '/offline';
 const assets = [
     '/css/app.css',
@@ -11,7 +11,7 @@ const assets = [
 
 self.addEventListener('install', (event) => {
     const precache = [offlinePage, ...assets]
-        .map((path) => new Request(path, { credentials: 'omit', cache: 'reload' }));
+        .map((path) => new Request(path, { credentials: 'omit', cache: 'reload', redirect: 'error' }));
 
     event.waitUntil(caches.open(cacheName)
         .then((cache) => cache.addAll(precache))
@@ -34,11 +34,22 @@ self.addEventListener('fetch', (event) => {
     const isPage = request.mode === 'navigate';
 
     if (request.method !== 'GET' || url.origin !== self.location.origin
+        || url.pathname === '/api' || url.pathname.startsWith('/api/')
         || (!isPage && !assets.includes(url.pathname))) {
         return;
     }
 
-    event.respondWith(fetch(request).catch(async () => {
+    // Rede primeiro. Só os recursos estáticos da lista fixa são atualizados no cache;
+    // páginas (inclusive autenticadas) nunca são armazenadas, apenas substituídas por /offline.
+    event.respondWith(fetch(request).then((response) => {
+        if (!isPage && response.ok && response.type === 'basic') {
+            const copy = response.clone();
+
+            event.waitUntil(caches.open(cacheName).then((cache) => cache.put(url.pathname, copy)));
+        }
+
+        return response;
+    }).catch(async () => {
         const cache = await caches.open(cacheName);
 
         return (await cache.match(isPage ? offlinePage : url.pathname)) ?? Response.error();

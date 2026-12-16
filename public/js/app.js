@@ -56,7 +56,7 @@ const saveTheme = (theme) => {
 applyTheme(readTheme());
 
 if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch((error) => {
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch((error) => {
         console.warn('Não foi possível ativar o acesso offline.', error);
     });
 }
@@ -2417,4 +2417,86 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+});
+
+/* PWA: opção de instalação e página offline */
+const installState = { prompt: null };
+
+const isStandaloneDisplay = () => ['standalone', 'fullscreen', 'minimal-ui']
+    .some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches)
+    || window.navigator.standalone === true;
+
+const isAppleMobile = () => /iphone|ipad|ipod/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+const syncInstallControls = () => {
+    // Chromium/Android: só com o evento de elegibilidade. iOS/Safari: instruções manuais (exige HTTPS).
+    const canInstall = !isStandaloneDisplay()
+        && (installState.prompt !== null || (isAppleMobile() && window.isSecureContext));
+
+    document.querySelectorAll('[data-install-app]').forEach((element) => {
+        element.hidden = !canInstall;
+    });
+};
+
+window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    installState.prompt = event;
+    syncInstallControls();
+});
+
+window.addEventListener('appinstalled', () => {
+    installState.prompt = null;
+    syncInstallControls();
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    syncInstallControls();
+
+    window.matchMedia('(display-mode: standalone)').addEventListener?.('change', syncInstallControls);
+
+    document.querySelectorAll('[data-install-app]').forEach((root) => {
+        const dialog = root.querySelector('[data-install-dialog]');
+
+        root.querySelector('[data-install-trigger]')?.addEventListener('click', async () => {
+            if (installState.prompt) {
+                const promptEvent = installState.prompt;
+
+                installState.prompt = null;
+                promptEvent.prompt();
+                await promptEvent.userChoice.catch(() => null);
+                syncInstallControls();
+
+                return;
+            }
+
+            if (dialog && typeof dialog.showModal === 'function' && !dialog.open) {
+                dialog.showModal();
+            }
+        });
+
+        dialog?.querySelectorAll('[data-install-close]').forEach((button) => {
+            button.addEventListener('click', () => dialog.close());
+        });
+
+        dialog?.addEventListener('click', (event) => {
+            if (event.target === dialog) {
+                dialog.close();
+            }
+        });
+    });
+
+    if (document.body.hasAttribute('data-offline-page')) {
+        const status = document.querySelector('[data-offline-status]');
+
+        document.querySelector('[data-offline-retry]')?.addEventListener('click', () => {
+            if (navigator.onLine) {
+                window.location.reload();
+            } else if (status) {
+                status.textContent = 'Ainda sem conexão. Verifique a rede e tente novamente.';
+            }
+        });
+
+        window.addEventListener('online', () => window.location.reload());
+    }
 });

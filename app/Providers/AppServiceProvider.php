@@ -32,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-representatives', $isAdministrator);
         Gate::define('manage-users', $isAdministrator);
 
+        RateLimiter::for('public-api', fn (Request $request): Limit => Limit::perMinute(60)->by($request->ip()));
+
         RateLimiter::for('login', function (Request $request): array {
             $email = $request->input('email');
             $email = is_string($email) ? Str::lower(trim($email)) : '';

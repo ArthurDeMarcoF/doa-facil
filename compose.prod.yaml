@@ -1,0 +1,135 @@
+name: doafacil-prod
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+x-build: &build
+  context: .
+  dockerfile: docker/Dockerfile.prod
+
+services:
+  caddy:
+    <<: *service
+    build:
+      <<: *build
+      target: caddy
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Informe o domínio em .env.production}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      edge:
+        ipv4_address: 172.30.240.2
+    depends_on:
+      nginx:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  nginx:
+    <<: *service
+    build:
+      <<: *build
+      target: nginx
+    networks: [edge, fpm]
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  app:
+    <<: *service
+    build:
+      <<: *build
+      target: app
+    environment:
+      APP_NAME: DoaFácil
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Gere a chave em .env.production}
+      APP_URL: https://${APP_DOMAIN:?Informe o domínio em .env.production}
+      APP_TRUSTED_PROXIES: 172.30.240.2
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: info
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:?Informe DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME:?Informe DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD:?Gere DB_PASSWORD}
+      SESSION_DRIVER: database
+      SESSION_ENCRYPT: "true"
+      SESSION_SECURE_COOKIE: "true"
+      SESSION_HTTP_ONLY: "true"
+      SESSION_SAME_SITE: lax
+      CACHE_STORE: database
+      MAIL_MAILER: log
+    volumes:
+      - app-files:/var/www/html/storage/app
+    networks: [fpm, data]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  mysql:
+    <<: *service
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:?Informe DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME:?Informe DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Gere DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Gere MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks: [data]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP --host=127.0.0.1
+          --user="$$MYSQL_USER" --database="$$MYSQL_DATABASE" --execute='SELECT 1'
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.240.0/29
+          ip_range: 172.30.240.4/30
+  fpm:
+    internal: true
+  data:
+    internal: true
+
+volumes:
+  app-files:
+  mysql-data:
+  caddy-data:
+  caddy-config:

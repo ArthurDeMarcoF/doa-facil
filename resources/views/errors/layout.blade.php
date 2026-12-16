@@ -2,10 +2,11 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#166534">
     <title>{{ $status }} · {{ $title }} · DoaFácil</title>
     <link rel="icon" href="{{ asset('icons/icon-192.png') }}" type="image/png">
+    @include('partials.pwa-head')
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <script src="{{ asset('js/app.js') }}"></script>
 </head>

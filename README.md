@@ -18,6 +18,9 @@ Plataforma web para divulgação de campanhas solidárias e gestão de doações
 [Funcionalidades](#-funcionalidades) •
 [Como executar](#-como-executar) •
 [Contas de acesso](#-contas-de-acesso) •
+[API REST](#-api-rest) •
+[Produção](#-produção) •
+[Documentação acadêmica](#-documentação-acadêmica) •
 [Tecnologias](#%EF%B8%8F-tecnologias) •
 [Segurança](#-segurança) •
 [Autor](#-autor)
@@ -54,6 +57,7 @@ O **DoaFácil** aproxima quem quer ajudar de quem precisa. Instituições da com
 - 🌗 **Tema claro e escuro**, automático ou escolhido nas preferências.
 - 📱 **Layout responsivo** do celular a monitores largos.
 - 📲 **PWA** instalável, com aviso de conexão quando estiver offline.
+- 🔌 **API REST v1** para consultar campanhas e instituições públicas.
 - 🚧 **Páginas de erro personalizadas** (403, 404, 419, 429, 500 e 503).
 
 ---
@@ -148,6 +152,37 @@ A conta de instituição representa a **Associação Comunitária Caminhos do Va
 
 ---
 
+## 🔌 API REST
+
+A API pública usa os mesmos dados MySQL do portal e responde em JSON. As listagens têm pesquisa, filtros e paginação.
+
+| Método | Endpoint |
+| :--- | :--- |
+| `GET` | `/api/v1/campanhas` |
+| `GET` | `/api/v1/campanhas/{id}` |
+| `GET` | `/api/v1/instituicoes` |
+| `GET` | `/api/v1/instituicoes/{id}` |
+
+Exemplo local `http://localhost:8080/api/v1/campanhas?search=arroz&per_page=2`. [Parâmetros, respostas e demonstração no Insomnia](docs/API.md)
+
+## 🌐 Produção
+
+A configuração independente em `compose.prod.yaml` está preparada para uma VPS Linux. O Caddy recebe as conexões HTTPS, o Nginx serve os arquivos públicos, e o Laravel/PHP-FPM e o MySQL operam em redes internas. Banco, uploads e certificados usam volumes persistentes. A URL pública aguarda a implantação. [Guia de publicação, dados fictícios e backup](docs/DEPLOY.md)
+
+## 📲 Instalação do PWA
+
+Abra o portal em HTTPS ou em `localhost` para ensaio no desktop. No Chrome para Android, use a opção de instalação do menu. No Safari para iOS, use **Compartilhar → Adicionar à Tela de Início** e habilite **Abrir como App da Web** quando disponível. Reabra pelo ícone **DoaFácil**. [Instalação, cache e comportamento offline](docs/PWA.md) · [Demonstração da responsividade](docs/RESPONSIVIDADE.md)
+
+## 🎓 Documentação acadêmica
+
+| Entrega | Evidência |
+| :--- | :--- |
+| 1 · Proposta e infraestrutura | [UML de pacotes](docs/diagramas/uml-pacotes.png), [implantação](docs/diagramas/implantacao.png), [DevOps](docs/diagramas/devops.png) e [proposta de infraestrutura](docs/infraestrutura/infraestrutura-deploy.md). |
+| 2 · MVP | [Auditoria técnica](docs/AUDITORIA_FINAL.md). |
+| 3 · Entrega final | [Matriz acadêmica](docs/ENTREGA_FINAL.md), [arquitetura atual](docs/diagramas/ARQUITETURA_ATUAL.md) e [roteiro de apresentação](docs/apresentacao/ROTEIRO.md). |
+
+---
+
 ## 🛠️ Tecnologias
 
 | Camada | Tecnologia |
@@ -156,8 +191,9 @@ A conta de instituição representa a **Associação Comunitária Caminhos do Va
 | Front-end | Blade, CSS e JavaScript sem frameworks adicionais |
 | Banco de dados | MySQL 8.4 LTS |
 | Servidor web | Nginx 1.30 |
-| Infraestrutura | Docker Compose |
+| Infraestrutura | Docker Compose e Caddy para HTTPS em produção |
 | PWA | Manifesto e service worker |
+| API | Laravel API Resources e JSON |
 
 ### Estrutura do projeto
 
@@ -166,10 +202,10 @@ doa-facil/
 ├── app/                 # Controllers, models, policies e serviços
 ├── database/            # Migrations e seeders
 ├── docker/              # Imagem PHP e configuração do Nginx
-├── docs/                # Relatório de auditoria técnica
+├── docs/                # Documentação técnica e das três entregas
 ├── public/              # CSS, JavaScript, ícones, manifesto e service worker
 ├── resources/views/     # Páginas, layouts e componentes Blade
-└── routes/              # Rotas públicas e autenticadas
+└── routes/              # Rotas web e API REST
 ```
 
 ---

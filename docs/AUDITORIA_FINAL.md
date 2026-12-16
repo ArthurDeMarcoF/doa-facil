@@ -83,8 +83,11 @@ A auditoria de 29/11/2026 avaliou os fluxos de cadastro, autenticação, gestão
 4. Em outra conta de doador, abra o endereço do detalhe da contribuição. Confira a recusa. Encerre a campanha no painel do representante e confirme que desapareceu da consulta pública.
 5. Em um navegador compatível, abra o portal em `localhost` ou HTTPS e use a opção de instalação do navegador. Reabra o app, consulte a campanha e o histórico, desative a rede e tente navegar. Confira o aviso offline e inspecione a lista de recursos no Cache Storage. [Instalação de apps web no Chrome](https://support.google.com/chrome/answer/9658361?hl=pt-BR)
 
-## Implantação em HTTPS
+## Adequações da entrega final em 16/12/2026
 
-Use um domínio com certificado válido e termine TLS no proxy reverso ou no servidor web. Faça o redirecionamento de HTTP para HTTPS nesse ponto. Mantenha PHP-FPM e MySQL sem portas públicas e restrinja o acesso ao backend ao proxy. Use credenciais próprias, uma chave da aplicação gerada no ambiente e um banco de produção que não contenha as contas de demonstração.
+- As quatro rotas REST foram verificadas com `artisan route:list`. O kernel do Laravel retornou erros JSON `404`, `422` e `429`, incluindo `Retry-After`, com `Accept: text/html` e cache em memória para o limite. A serialização foi exercitada com modelos fictícios. O formato das listas vazias e a geração de SQL foram conferidos com consultas simuladas.
+- Páginas Blade com dados de demonstração em memória foram verificadas em Chromium a 375, 390, 768, 1024 e 1440 px. A quebra de títulos longos corrigiu a rolagem horizontal da página de detalhe. [Responsividade](RESPONSIVIDADE.md)
+- Manifesto, dimensões dos ícones e eventos do service worker foram verificados. O teste de eventos usou rede e cache simulados. O ensaio da versão atual em navegador e celulares ainda depende de uma origem servida. [PWA](PWA.md)
+- A configuração de produção foi verificada com `docker compose config --quiet`, usando valores de validação. Requisições simuladas no kernel confirmaram o proxy restrito e as flags do cookie de sessão. A implantação, o build das imagens, a emissão de TLS e o ensaio da API com dados do MySQL ficam pendentes. [Deploy](DEPLOY.md)
 
-Configure `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://<domínio>` e `SESSION_SECURE_COOKIE=true`. Em caso de terminação TLS no proxy, informe em `APP_TRUSTED_PROXIES` somente os IPs do proxy vistos pela aplicação, separados por vírgula. Configure o proxy para preservar o host público e sobrescrever os cabeçalhos `X-Forwarded-For`, `X-Forwarded-Proto` e `X-Forwarded-Port`. Verifique redirecionamento, ausência de conteúdo misto, cookie seguro, funcionamento do service worker e login no domínio final. [Proxies confiáveis no Laravel](https://laravel.com/framework/docs/requests#configuring-trusted-proxies)
+A matriz reúne as evidências do MVP e indica o que falta para a demonstração acadêmica. [Entrega final](ENTREGA_FINAL.md)
